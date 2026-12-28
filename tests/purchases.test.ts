@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import { monthSummary } from '../src/lib/crm'
 import { loadData } from '../src/lib/db/data'
-import { changes, deletePurchase, mergeInto, purchaseInput, savePlan, savePurchase, saveSettings, updatePurchase, type PurchaseInput } from '../src/lib/db/purchases'
+import { changes, deletePlan, deletePurchase, mergeInto, purchaseInput, savePlan, savePurchase, saveSettings, updatePurchase, type PurchaseInput } from '../src/lib/db/purchases'
 import { isMine, itemCosts, ordersMoney } from '../src/lib/db/views'
 import { emptyForm, formFromInput, formFromPlan, readForm, type Form } from '../src/lib/purchase-form'
 import { freshDb, migrate, rest } from './test-db'
@@ -202,6 +202,62 @@ describe('планирую', () => {
     const data = await loadData()
     expect(data.items.length).toBe(1)
     expect(data.items[0]).toMatchObject({ id: item.id, ...plan, unit_price_fen: 2000, purchase_id: data.purchases[0].id })
+  })
+  const counts = async () => {
+    const data = await loadData()
+    return { items: data.items.length, orders: data.orders.length, clients: data.clients.length }
+  }
+  test('пожелание клиента: заказ «Планируется», в «Моё» и в деньгах его нет', async () => {
+    await savePlan({ ...plan, client_name: ' Айгуль ' })
+    const data = await loadData()
+    expect(data.clients).toMatchObject([{ name: 'Айгуль' }])
+    expect(data.orders).toMatchObject([{ stage: 'planned', given_on: null }])
+    expect(data.items.filter(isMine)).toEqual([])
+    expect(ordersMoney(data).get(data.orders[0].id)).toMatchObject({ totalTyiyn: 0, goodsTyiyn: 0 })
+    // Второе пожелание того же клиента: клиент один, заказа два
+    await savePlan({ name_ru: 'Плед', client_name: 'айгуль' })
+    expect(await counts()).toEqual({ items: 2, orders: 2, clients: 1 })
+  })
+  test('«Купил» для клиента: тот же заказ становится «Выкуплен», предоплата записана один раз', async () => {
+    await savePlan({ ...plan, client_name: 'Айгуль' })
+    const before = await loadData()
+    const form = formFromPlan(before.items[0], before, '2026-12-28')
+    expect(form.goods[0].parts[0]).toMatchObject({ owner: 'client', client: 'Айгуль', locked: true })
+    form.goods[0].price = '20'
+    form.rate = '12,5'
+    Object.assign(form.goods[0].parts[0], { value: '400', prepaid: '500' })
+    const purchaseId = id(await savePurchase(readForm(form).input!))
+    await updatePurchase(purchaseId, purchaseInput(await loadData(), purchaseId))
+    const after = await loadData()
+    expect(after.orders).toMatchObject([{ id: before.orders[0].id, stage: 'bought' }])
+    expect(after.payments.map((p) => p.amount_tyiyn)).toEqual([50000])
+    expect(after.items).toMatchObject([{ id: before.items[0].id, wish: 'С перегородками' }])
+  })
+  test('запись передаётся от себя клиенту, другому клиенту и обратно, пустых заказов не остаётся', async () => {
+    await savePlan(plan)
+    const itemId = (await loadData()).items[0].id
+    await savePlan({ ...plan, client_name: 'Айгуль' }, itemId)
+    const orderId = (await loadData()).orders[0].id
+    await savePlan({ ...plan, wish: 'Другое', client_name: 'Айгуль' }, itemId)
+    expect((await loadData()).orders[0].id).toBe(orderId)
+    await savePlan({ ...plan, client_name: 'Нурбек' }, itemId)
+    expect(await counts()).toEqual({ items: 1, orders: 1, clients: 2 })
+    await savePlan(plan, itemId)
+    expect(await counts()).toEqual({ items: 1, orders: 0, clients: 2 })
+  })
+  test('удаление пожелания убирает и его пустой заказ, но не трогает оплаченный и купленное', async () => {
+    await savePlan({ ...plan, client_name: 'Айгуль' })
+    await deletePlan((await loadData()).items[0].id)
+    expect(await counts()).toEqual({ items: 0, orders: 0, clients: 1 })
+    await savePlan({ ...plan, client_name: 'Айгуль' })
+    const { items, orders } = await loadData()
+    await db.query("insert into payments (order_id, amount_tyiyn, paid_on) values ($1, 100, '2026-12-28')", [orders[0].id])
+    await expect(deletePlan(items[0].id)).rejects.toThrow(/оплата/)
+    await expect(savePlan(plan, items[0].id)).rejects.toThrow(/оплата/)
+    await savePurchase(sample())
+    const bought = (await loadData()).items.find((i) => i.purchase_id)!
+    await expect(deletePlan(bought.id)).rejects.toThrow()
+    await expect(savePlan(plan, bought.id)).rejects.toThrow()
   })
   test('правка записи не создаёт новую', async () => {
     await savePlan(plan)

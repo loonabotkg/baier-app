@@ -2,7 +2,7 @@ import { goodsCosts, type Pricing } from './calc'
 import type { Data } from './db/data'
 import type { GoodInput, PartInput, PurchaseInput } from './db/purchases'
 import type { Platform } from './db/types'
-import { variantOf, type Item } from './db/views'
+import { clientOf, variantOf, type Item } from './db/views'
 import { parseMoney } from './money'
 import { findLink, formatRate, parseRate } from './text'
 
@@ -12,6 +12,8 @@ export type FormPart = {
   itemId: string | null
   /** Уже сохранённый товар клиента: владельца правкой не сменить. */
   locked: boolean
+  /** Уже в сохранённой покупке: предоплата больше не спрашивается. */
+  bought: boolean
   owner: 'client' | 'mine'
   client: string
   qty: string
@@ -58,7 +60,7 @@ const text = (value: string | number | null) => (value === null ? '' : String(va
 const newKey = () => Math.random().toString(36).slice(2)
 
 export const emptyPart = (owner: FormPart['owner']): FormPart => ({
-  key: newKey(), itemId: null, locked: false, owner, client: '', qty: '1', mode: 'per_unit', value: '', withCargo: true, prepaid: '',
+  key: newKey(), itemId: null, locked: false, bought: false, owner, client: '', qty: '1', mode: 'per_unit', value: '', withCargo: true, prepaid: '',
 })
 export const emptyGood = (owner: FormPart['owner']): FormGood => ({
   key: newKey(), nameRu: '', nameZh: '', variant: '', params: {}, price: '', weight: '', estCargo: '', estDays: '', url: '', note: '', wish: '',
@@ -73,7 +75,7 @@ function formPart(part: PartInput): FormPart {
   const { pricing } = part
   const value = !pricing ? '' : pricing.mode === 'percent' ? formatRate(pricing.percent) : money(pricing.mode === 'fee' ? pricing.feeTyiyn : pricing.unitPriceTyiyn)
   return {
-    key: newKey(), itemId: part.itemId, locked: part.itemId !== null && part.client !== null, owner: part.client === null ? 'mine' : 'client',
+    key: newKey(), itemId: part.itemId, locked: part.itemId !== null && part.client !== null, bought: part.itemId !== null && part.client !== null, owner: part.client === null ? 'mine' : 'client',
     client: part.client ?? '', qty: String(part.qty), mode: pricing?.mode ?? 'per_unit', value,
     withCargo: pricing?.mode === 'percent' ? pricing.withCargo : true, prepaid: part.prepaidTyiyn ? money(part.prepaidTyiyn) : '',
   }
@@ -93,8 +95,7 @@ export function formFromInput(input: Partial<PurchaseInput>): Form {
 }
 /** «Купил»: форма покупки с данными записи из «Планирую». Сама запись не меняется до сохранения. */
 export function formFromPlan(item: Item, data: Data, date: string): Form {
-  const order = data.orders.find((row) => row.id === item.order_id)
-  const client = data.clients.find((row) => row.id === order?.client_id)?.name ?? null
+  const client = clientOf(data, item)?.name ?? null
   const form = emptyForm(data.settings.rate, client ? 'client' : 'mine', date)
   form.platform = item.platform ?? form.platform
   form.seller = item.seller ?? ''
@@ -159,7 +160,7 @@ export function readForm(form: Form): ReadForm {
         return {
           itemId: part.itemId, qty, client: need(`${here}.client`, clean(part.client), 'Введите имя клиента'),
           pricing: readPricing(part, (message) => { errors[`${here}.value`] = message }),
-          prepaidTyiyn: part.locked ? 0 : (optional(`${here}.prepaid`, part.prepaid, parseMoney, NUMBER) ?? 0),
+          prepaidTyiyn: part.bought ? 0 : (optional(`${here}.prepaid`, part.prepaid, parseMoney, NUMBER) ?? 0),
         }
       }),
     }

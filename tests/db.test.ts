@@ -54,7 +54,9 @@ describe('доступ', () => {
   test('функции покупок без входа не вызвать', async () => {
     await as('anon')
     await rejects(() => db.query("select public.save_purchase('{}')"), /permission denied/)
+    await rejects(() => db.query("select public.save_plan('{}')"), /permission denied/)
     await rejects(() => db.query('select public.delete_purchase(gen_random_uuid())'), /permission denied/)
+    await rejects(() => db.query('select public.delete_plan(gen_random_uuid())'), /permission denied/)
   })
   test('чужой вошедший пользователь ничего не видит и не пишет', async () => {
     await add('clients', { name: 'Айгуль' })

@@ -11,7 +11,7 @@ import type { Data } from '../lib/db/data'
 import { removeFiles, useFileUrls } from '../lib/db/files'
 import { deletePurchase, pricingText } from '../lib/db/purchases'
 import { useData } from '../lib/db/useData'
-import { isMine, itemCosts, itemName, PLATFORMS, pricingOf, STAGES, variantOf, type Item as ItemRow } from '../lib/db/views'
+import { clientOf, isMine, itemCosts, itemName, PLATFORMS, pricingOf, STAGES, variantOf, type Item as ItemRow } from '../lib/db/views'
 import { formatSom, formatYuan } from '../lib/money'
 import { days, formatDate, formatRate } from '../lib/text'
 import { unitCost } from './Mine'
@@ -39,7 +39,7 @@ function Details({ data, item, reload }: { data: Data; item: ItemRow; reload: ()
   const urlOf = useFileUrls([item.photo_path, ...shots])
   const cost = itemCosts(data).get(item.id)!
   const order = data.orders.find((row) => row.id === item.order_id)
-  const client = data.clients.find((row) => row.id === order?.client_id)
+  const client = clientOf(data, item)
   const pricing = pricingOf(item)
   const variant = variantOf(item.params)
 

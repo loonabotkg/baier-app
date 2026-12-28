@@ -4,6 +4,7 @@ import { Empty } from '../components/ui/Empty'
 import { Screen, Waiting } from '../components/ui/Screen'
 import { purchaseInput } from '../lib/db/purchases'
 import { useData } from '../lib/db/useData'
+import { isMine } from '../lib/db/views'
 import { formFromPlan } from '../lib/purchase-form'
 import { today } from '../lib/text'
 
@@ -14,12 +15,12 @@ export function Add() {
   const from = params.get('from')
   const plan = data?.items.find((item) => item.id === from && item.purchase_id === null)
   return (
-    <Screen title={from ? 'Купил' : 'Новая покупка'} back={from ? '/mine?tab=plan' : '/home'}>
+    <Screen title={from ? 'Купил' : 'Новая покупка'} back={!from ? '/home' : plan && !isMine(plan) ? '/orders?tab=plan' : '/mine?tab=plan'}>
       {!data ? <Waiting failed={failed} onRetry={() => void reload()} />
         : from && !plan ? <Empty text="Этой записи уже нет в «Планирую»."><Link className="btn secondary" to="/mine">Открыть «Моё»</Link></Empty>
           : (
             <>
-              {!from && <Link className="link-btn" to="/plan/new">Ещё не куплено? Записать в «Планирую»</Link>}
+              {!from && <Link className="link-btn" to={params.has('own') ? '/plan/new?own' : '/plan/new'}>Ещё не куплено? Записать пожелание</Link>}
               <PurchaseForm
                 key={from ?? 'new'} data={data} reload={reload} draftKey={from ? `buy:${from}` : 'new'}
                 owner={params.has('own') ? 'mine' : 'client'} start={plan && (() => formFromPlan(plan, data, today()))}

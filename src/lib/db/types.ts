@@ -120,6 +120,8 @@ export type Database = {
     Views: { [_ in never]: never }
     Functions: {
       save_purchase: { Args: { p: object; p_id: string | null }; Returns: string }
+      save_plan: { Args: { p: object; p_id: string | null }; Returns: string }
+      delete_plan: { Args: { p_id: string }; Returns: undefined }
       delete_purchase: { Args: { p_id: string }; Returns: undefined }
     }
   }

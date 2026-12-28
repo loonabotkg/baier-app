@@ -19,6 +19,11 @@ export const STAGES: Record<Stage, string> = {
 }
 
 export const isMine = (item: Item) => item.order_id === null
+/** Клиент, которому принадлежит товар. undefined: «Моё». */
+export function clientOf(data: Data, item: Item): Tables['clients'] | undefined {
+  const order = data.orders.find((row) => row.id === item.order_id)
+  return order && data.clients.find((row) => row.id === order.client_id)
+}
 export const itemName = (item: Pick<Item, 'name_ru' | 'name_zh'>) => item.name_ru || item.name_zh || ''
 export const variantOf = (params: Record<string, string>) => Object.values(params).join(', ')
 

@@ -4,7 +4,7 @@ import { supabase } from '../supabase'
 import { formatDate, formatRate } from '../text'
 import type { Data } from './data'
 import type { Platform, Tables } from './types'
-import { PLATFORMS, pricingOf, variantOf, type Item } from './views'
+import { clientOf, PLATFORMS, pricingOf, variantOf, type Item } from './views'
 
 /** Часть партии: себе или одному клиенту. */
 export type PartInput = {
@@ -82,13 +82,15 @@ export async function deletePurchase(id: string): Promise<void> {
   if (error) throw error
 }
 
-/** Запись «Планирую»: новая или, если указан id, правка прежней. */
-export async function savePlan(row: Partial<Item>, id?: string): Promise<void> {
-  const { error } = id ? await supabase.from('items').update(row).eq('id', id) : await supabase.from('items').insert(row)
-  if (error && !(row.id && error.code === '23505')) throw error
+/** Запись «Планирую»: новая или, если указан id, правка прежней. client_name пуст: «Моё». */
+export type PlanRow = Partial<Item> & { client_name?: string | null }
+export async function savePlan(row: PlanRow, id?: string): Promise<void> {
+  const { error } = await supabase.rpc('save_plan', { p: row, p_id: id ?? null })
+  // Повтор после обрыва связи: запись уже сохранена.
+  if (error && !(!id && row.id && error.code === '23505')) throw error
 }
 export async function deletePlan(id: string): Promise<void> {
-  const { error } = await supabase.from('items').delete().eq('id', id)
+  const { error } = await supabase.rpc('delete_plan', { p_id: id })
   if (error) throw error
 }
 export async function saveSettings(row: Pick<Tables['settings'], 'rate' | 'delay_days'>): Promise<void> {
@@ -109,10 +111,9 @@ export function purchaseInput(data: Data, id: string): PurchaseInput {
     }
     const key = JSON.stringify(good)
     if (!goods.has(key)) goods.set(key, { ...good, parts: [] })
-    const order = data.orders.find((row) => row.id === item.order_id)
     goods.get(key)!.parts.push({
       itemId: item.id, qty: item.qty, pricing: pricingOf(item), prepaidTyiyn: 0,
-      client: order ? (data.clients.find((row) => row.id === order.client_id)?.name ?? null) : null,
+      client: clientOf(data, item)?.name ?? null,
     })
   }
   return {

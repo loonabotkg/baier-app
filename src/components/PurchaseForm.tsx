@@ -293,7 +293,7 @@ function ClientFields({ part, path, at, onChange }: PartProps & { path: string; 
       </div>
       <div className="btn-pair">
         <Field label={VALUE_LABEL[part.mode]} inputMode="decimal" value={part.value} onChange={(e) => onChange({ value: e.target.value })} {...at(`${path}.value`)} />
-        {!part.locked && <Field label="Предоплата, сом" inputMode="decimal" placeholder="Если есть" value={part.prepaid} onChange={(e) => onChange({ prepaid: e.target.value })} {...at(`${path}.prepaid`)} />}
+        {!part.bought && <Field label="Предоплата, сом" inputMode="decimal" placeholder="Если есть" value={part.prepaid} onChange={(e) => onChange({ prepaid: e.target.value })} {...at(`${path}.prepaid`)} />}
       </div>
       {part.mode === 'percent' && (
         <label className="check"><input type="checkbox" checked={part.withCargo} onChange={(e) => onChange({ withCargo: e.target.checked })} />Процент и с карго тоже</label>
