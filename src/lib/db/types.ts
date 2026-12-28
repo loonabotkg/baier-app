@@ -1,7 +1,7 @@
 import type { Pricing } from '../calc'
 import type { Stage } from '../crm'
 
-// Повторяет supabase/migrations/001_init.sql. Совпадение проверяет tests/db.test.ts.
+// Повторяет supabase/migrations. Совпадение проверяет tests/db.test.ts.
 export type Platform = '1688' | 'alibaba' | 'pinduoduo' | 'other'
 export type PaymentKind = 'payment' | 'refund'
 export type ExpenseCategory = 'packaging' | 'taxi' | 'transfer_fee' | 'defects' | 'other'
@@ -118,6 +118,9 @@ export type Database = {
       }
     }
     Views: { [_ in never]: never }
-    Functions: { [_ in never]: never }
+    Functions: {
+      save_purchase: { Args: { p: object; p_id: string | null }; Returns: string }
+      delete_purchase: { Args: { p_id: string }; Returns: undefined }
+    }
   }
 }

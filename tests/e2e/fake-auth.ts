@@ -1,4 +1,6 @@
+import type { PGlite } from '@electric-sql/pglite'
 import { expect, type Page } from '@playwright/test'
+import { freshDb, migrate, rest } from '../test-db'
 
 // Настоящий Supabase в тестах не вызывается: все ответы подставные.
 export const EMAIL = 'baier@example.com'
@@ -18,14 +20,54 @@ export const session = () => {
 }
 const cors = { 'x-supabase-api-version': '2024-01-01', 'access-control-expose-headers': 'X-Supabase-Api-Version', 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
 
+// Одна временная база на поток: проверки в нём идут по очереди, перед каждой база очищается.
+let shared: Promise<PGlite> | undefined
+async function cleanDb() {
+  shared ??= freshDb().then(async (db) => { await migrate(db); return db })
+  const db = await shared
+  await db.exec('truncate clients, orders, purchases, items, parcels, payments, expenses, shots; update settings set rate = null, delay_days = 20')
+  return db
+}
+
 export async function fakeAuth(page: Page) {
   const otpBodies: Record<string, unknown>[] = []
   let password = PASSWORD
+  let db: Promise<PGlite> | undefined // запускается, только если экрану нужны данные
+  const files = new Map<string, { body: Buffer; type: string }>()
+  // Playwright не показывает файлы внутри form-data, поэтому в проверках файл уходит как есть.
+  await page.addInitScript(() => {
+    const send = window.fetch
+    window.fetch = async (input, init) => {
+      const file = init?.body instanceof FormData ? [...init.body.values()].find((value) => value instanceof Blob) : undefined
+      return file ? send(input, { method: 'POST', body: await file.arrayBuffer(), headers: { 'content-type': file.type } }) : send(input, init)
+    }
+  })
   await page.route('https://*.supabase.co/**', async (route) => {
     const req = route.request()
     const reply = (status: number, json: unknown) => route.fulfill({ status, json, headers: cors })
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
     const path = new URL(req.url()).pathname
+    if (path.startsWith('/rest/v1/')) {
+      db ??= cleanDb()
+      const { status, json } = await rest(await db, req.method(), new URL(req.url()), req.postDataJSON())
+      return status === 204 ? route.fulfill({ status, headers: cors }) : reply(status, json)
+    }
+    if (path.startsWith('/storage/v1/object/')) {
+      const name = path.replace(/^\/storage\/v1\/object\/(sign\/|authenticated\/)?shots\/?/, '')
+      if (path.includes('/object/sign/') && req.method() === 'POST') {
+        return reply(200, req.postDataJSON().paths.map((p: string) => ({ path: p, error: null, signedURL: `/object/sign/shots/${p}?token=t` })))
+      }
+      if (req.method() === 'POST') {
+        files.set(name, { body: req.postDataBuffer()!, type: req.headers()['content-type'] })
+        return reply(200, { Id: name, Key: `shots/${name}` })
+      }
+      if (req.method() === 'DELETE') {
+        for (const p of req.postDataJSON().prefixes) files.delete(p)
+        return reply(200, [])
+      }
+      const file = files.get(name)
+      return file ? route.fulfill({ status: 200, body: file.body, contentType: file.type, headers: cors }) : reply(404, { message: 'not found' })
+    }
     if (path.endsWith('/otp')) {
       const body = req.postDataJSON()
       otpBodies.push(body)
@@ -49,7 +91,7 @@ export async function fakeAuth(page: Page) {
     if (path.endsWith('/logout')) return route.fulfill({ status: 204, headers: cors })
     return route.abort()
   })
-  return otpBodies
+  return Object.assign(otpBodies, { files })
 }
 
 export async function requestCode(page: Page, email: string) {

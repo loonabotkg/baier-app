@@ -1,38 +1,14 @@
-import { PGlite } from '@electric-sql/pglite'
+import type { PGlite } from '@electric-sql/pglite'
 import { readFileSync } from 'node:fs'
 import { beforeAll, beforeEach, afterEach, describe, expect, test } from 'vitest'
+import { OWNER, STRANGER, freshDb, migrate } from './test-db'
 
-// Временная база Postgres в памяти. Настоящий Supabase здесь не вызывается.
-const OWNER = '00000000-0000-4000-8000-000000000001'
-const STRANGER = '00000000-0000-4000-8000-000000000002'
 const TABLES = ['clients', 'orders', 'purchases', 'items', 'parcels', 'payments', 'expenses', 'shots', 'settings']
-const migration = readFileSync('supabase/migrations/001_init.sql', 'utf8')
-
-// То, что в Supabase уже есть. Права по умолчанию нарочно широкие: миграция должна закрыть доступ сама.
-const supabaseStub = `
-  create role anon; create role authenticated;
-  create schema auth; create schema storage;
-  create table auth.users (id uuid primary key);
-  create function auth.uid() returns uuid language sql stable as
-    $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-  create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-  create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
-  alter table storage.objects enable row level security;
-  grant usage on schema public, auth, storage to anon, authenticated;
-  grant all on storage.objects to anon, authenticated;
-  alter default privileges in schema public grant all on tables to anon, authenticated;
-`
-async function freshDb(users: string[]) {
-  const db = new PGlite()
-  await db.exec(supabaseStub)
-  for (const id of users) await db.query('insert into auth.users values ($1)', [id])
-  return db
-}
 
 let db: PGlite
 beforeAll(async () => {
-  db = await freshDb([OWNER])
-  await db.exec(migration)
+  db = await freshDb()
+  await migrate(db)
 }, 30_000)
 beforeEach(async () => { await db.exec('begin') })
 afterEach(async () => { await db.exec('rollback') })
@@ -75,6 +51,11 @@ describe('доступ', () => {
     await asOwner()
     await rejects(() => db.query('select * from private.owner'), /permission denied/)
   })
+  test('функции покупок без входа не вызвать', async () => {
+    await as('anon')
+    await rejects(() => db.query("select public.save_purchase('{}')"), /permission denied/)
+    await rejects(() => db.query('select public.delete_purchase(gen_random_uuid())'), /permission denied/)
+  })
   test('чужой вошедший пользователь ничего не видит и не пишет', async () => {
     await add('clients', { name: 'Айгуль' })
     await as('authenticated', STRANGER)
@@ -96,7 +77,7 @@ describe('доступ', () => {
   })
   test('миграция не ставится, если пользователей не ровно один', async () => {
     const other = await freshDb([OWNER, STRANGER])
-    await expect(other.exec(migration)).rejects.toThrow(/ровно один пользователь/)
+    await expect(migrate(other)).rejects.toThrow(/ровно один пользователь/)
     await other.exec('rollback')
     expect((await other.query("select 1 from pg_tables where schemaname = 'public'")).rows).toEqual([])
     await other.close()

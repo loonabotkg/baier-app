@@ -1,10 +1,19 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Button } from './Button'
 
-type Props = { title: string; text: string; confirm: string; onConfirm: () => void; onClose: () => void }
+type Props = {
+  title: string
+  text?: string
+  confirm: string
+  busy?: boolean
+  error?: string | null
+  children?: ReactNode
+  onConfirm: () => void
+  onClose: () => void
+}
 
 /** Подтверждение удаления или отмены. В text называем, что именно удаляется. */
-export function Dialog({ title, text, confirm, onConfirm, onClose }: Props) {
+export function Dialog({ title, text, confirm, busy, error, children, onConfirm, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   useEffect(() => {
@@ -14,10 +23,12 @@ export function Dialog({ title, text, confirm, onConfirm, onClose }: Props) {
     <dialog ref={ref} className="dialog" aria-labelledby={titleId} onClose={onClose}>
       <div className="stack">
         <h2 id={titleId}>{title}</h2>
-        <p className="muted">{text}</p>
+        {text && <p className="muted">{text}</p>}
+        {children}
+        {error && <p role="alert" className="alert">{error}</p>}
         <div className="btn-pair">
           <Button variant="secondary" onClick={onClose}>Назад</Button>
-          <Button onClick={onConfirm}>{confirm}</Button>
+          <Button disabled={busy} onClick={onConfirm}>{confirm}</Button>
         </div>
       </div>
     </dialog>

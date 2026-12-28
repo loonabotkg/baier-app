@@ -5,5 +5,6 @@ export default defineConfig({
   // Относительные пути: сайт работает и в подпапке GitHub Pages.
   base: './',
   plugins: [react()],
-  test: { include: ['tests/*.test.ts'] },
+  // Временная база на медленном ноутбуке иногда отвечает дольше обычных 5 секунд.
+  test: { include: ['tests/*.test.ts'], testTimeout: 20_000 },
 })

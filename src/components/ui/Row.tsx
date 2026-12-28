@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import { formatAmount } from '../../lib/money'
 import { ProductPic } from './ProductPic'
 
@@ -12,12 +13,12 @@ export function Row({ label, children, marked }: { label: string; children: Reac
   )
 }
 
-type OrderRowProps = { client: string; item: string; stage: string; totalTyiyn: number; debtTyiyn: number; photo?: string }
+type OrderRowProps = { client: string; item: string; stage: string; totalTyiyn: number; debtTyiyn: number; photo?: string; to?: string }
 
-export function OrderRow({ client, item, stage, totalTyiyn, debtTyiyn, photo }: OrderRowProps) {
+export function OrderRow({ client, item, stage, totalTyiyn, debtTyiyn, photo, to }: OrderRowProps) {
   const debt = debtTyiyn > 0 ? `долг ${formatAmount(debtTyiyn)}` : debtTyiyn < 0 ? `аванс ${formatAmount(-debtTyiyn)}` : 'оплачен'
-  return (
-    <div className="order-row">
+  const body = (
+    <>
       <ProductPic src={photo} name={item} />
       <div className="who">
         <b>{client}</b>
@@ -28,6 +29,7 @@ export function OrderRow({ client, item, stage, totalTyiyn, debtTyiyn, photo }: 
         <b>{formatAmount(totalTyiyn)}</b>
         <span className="note">{debt}</span>
       </div>
-    </div>
+    </>
   )
+  return to ? <Link className="order-row" to={to}>{body}</Link> : <div className="order-row">{body}</div>
 }

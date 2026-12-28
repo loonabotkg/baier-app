@@ -2,11 +2,11 @@ import { expect, test } from '@playwright/test'
 import { EMAIL, PASSWORD, enterPassword, fakeAuth, logIn, requestCode, session } from './fake-auth'
 
 const screens = [
-  ['home', 'Главная'], ['orders', 'Заказы'], ['add', 'Добавить'],
+  ['home', 'Главная'], ['orders', 'Заказы'],
   ['mine', 'Моё'], ['clients', 'Клиенты'],
 ] as const
 
-for (const path of ['', ...screens.map(([p]) => `#/${p}`), '#/settings', '#/gallery', '#/net-takogo']) {
+for (const path of ['', ...screens.map(([p]) => `#/${p}`), '#/add', '#/plan/new', '#/settings', '#/gallery', '#/net-takogo']) {
   test(`без входа адрес "/${path}" показывает экран входа`, async ({ page }) => {
     await fakeAuth(page)
     await page.goto(`/${path}`)

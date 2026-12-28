@@ -1,0 +1,44 @@
+import { Link, useParams, useSearchParams } from 'react-router'
+import { PurchaseForm } from '../components/PurchaseForm'
+import { Empty } from '../components/ui/Empty'
+import { Screen, Waiting } from '../components/ui/Screen'
+import { purchaseInput } from '../lib/db/purchases'
+import { useData } from '../lib/db/useData'
+import { formFromPlan } from '../lib/purchase-form'
+import { today } from '../lib/text'
+
+/** Новая покупка. ?from=номер: «Купил» из «Планирую», ?own: сразу «Моё». */
+export function Add() {
+  const { data, failed, reload } = useData()
+  const [params] = useSearchParams()
+  const from = params.get('from')
+  const plan = data?.items.find((item) => item.id === from && item.purchase_id === null)
+  return (
+    <Screen title={from ? 'Купил' : 'Новая покупка'} back={from ? '/mine?tab=plan' : '/home'}>
+      {!data ? <Waiting failed={failed} onRetry={() => void reload()} />
+        : from && !plan ? <Empty text="Этой записи уже нет в «Планирую»."><Link className="btn secondary" to="/mine">Открыть «Моё»</Link></Empty>
+          : (
+            <>
+              {!from && <Link className="link-btn" to="/plan/new">Ещё не куплено? Записать в «Планирую»</Link>}
+              <PurchaseForm
+                key={from ?? 'new'} data={data} reload={reload} draftKey={from ? `buy:${from}` : 'new'}
+                owner={params.has('own') ? 'mine' : 'client'} start={plan && (() => formFromPlan(plan, data, today()))}
+              />
+            </>
+          )}
+    </Screen>
+  )
+}
+
+export function EditPurchase() {
+  const { id = '' } = useParams()
+  const { data, failed, reload } = useData()
+  const found = data?.purchases.some((row) => row.id === id)
+  return (
+    <Screen title="Изменить покупку" back="/mine">
+      {!data ? <Waiting failed={failed} onRetry={() => void reload()} />
+        : !found ? <Empty text="Такой покупки нет." />
+          : <PurchaseForm data={data} reload={reload} draftKey={`edit:${id}`} initial={purchaseInput(data, id)} purchaseId={id} />}
+    </Screen>
+  )
+}

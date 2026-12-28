@@ -1,0 +1,201 @@
+import { expect, test, type Page } from '@playwright/test'
+import { fakeAuth, logIn } from './fake-auth'
+import { problems } from './problems'
+
+const PICTURE = 'public/icons/icon-512.png'
+const field = (page: Page, label: string) => page.getByLabel(label, { exact: true })
+
+async function start(page: Page) {
+  const server = await fakeAuth(page)
+  await logIn(page)
+  return server
+}
+/** Пример из плана: 12 шт по ¥12,50, доставка ¥6, курс 12,5. */
+async function fillOwn(page: Page, name = 'Ночник зелёный', orderNo = '00123') {
+  await page.goto('/#/add?own')
+  await field(page, 'Название').fill(name)
+  await field(page, 'Количество').fill('12')
+  await field(page, 'Цена за штуку, ¥').fill('12,50')
+  await field(page, 'Номер заказа').fill(orderNo)
+  await field(page, 'Курс, сом за ¥1').fill('12,5')
+  await field(page, 'Доставка в Китае, ¥').fill('6')
+}
+const save = (page: Page) => page.getByRole('button', { name: /^Сохранить/ }).click()
+
+test('своя покупка: форма, расчёт, список, поиск, удаление', async ({ page }) => {
+  await start(page)
+  await page.getByRole('link', { name: 'Моё' }).click()
+  await page.getByRole('link', { name: 'Добавить покупку' }).click()
+  await expect(page.getByRole('button', { name: 'Моё' })).toHaveAttribute('aria-pressed', 'true')
+  // Без курса и названия не сохраняется, курсор встаёт на первое поле с ошибкой
+  await save(page)
+  await expect(field(page, 'Название')).toBeFocused()
+  await expect(page.getByText('Введите курс')).toBeVisible()
+
+  await fillOwn(page)
+  await field(page, 'Итого на площадке, ¥').fill('160')
+  await expect(page.getByText('Не сходится с площадкой')).toBeVisible()
+  await field(page, 'Итого на площадке, ¥').fill('156')
+  await expect(page.getByText('Не сходится с площадкой')).toHaveCount(0)
+  // Обновление страницы не стирает введённое
+  await page.reload()
+  await expect(field(page, 'Название')).toHaveValue('Ночник зелёный')
+  await expect(page.getByText('незаконченная запись')).toBeVisible()
+  await save(page)
+
+  await expect(page.getByRole('heading', { name: 'Моя покупка' })).toBeVisible()
+  await expect(page.getByText('1 950 сом').first()).toBeVisible()
+  await expect(page.locator('.row.marked')).toContainText('162,50 сом')
+  await page.goto('/#/mine')
+  await field(page, 'Найти').fill('НОЧНИК зеленый')
+  await expect(page.locator('.card')).toHaveCount(1)
+  await field(page, 'Найти').fill('плед')
+  await expect(page.getByText('Ничего не нашлось.')).toBeVisible()
+  await field(page, 'Найти').fill('00123')
+  await page.locator('.card').click()
+  await page.getByRole('button', { name: 'Удалить' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Удалить' }).click()
+  await expect(page.getByText('Своих покупок пока нет.')).toBeVisible()
+})
+
+test('повторный номер: показывает изменения и обновляет', async ({ page }) => {
+  await start(page)
+  await fillOwn(page)
+  await save(page)
+  await expect(page.getByRole('heading', { name: 'Моя покупка' })).toBeVisible()
+  await fillOwn(page)
+  await field(page, 'Цена за штуку, ¥').fill('13')
+  await save(page)
+  const dialog = page.getByRole('dialog', { name: 'Такой заказ уже есть' })
+  await expect(dialog).toContainText('¥12,50 → ¥13')
+  expect(await problems(page)).toEqual([])
+  await dialog.getByRole('button', { name: 'Обновить' }).click()
+  await expect(page.getByText('Товар, 12 × ¥13')).toBeVisible()
+  await page.goto('/#/mine')
+  await expect(page.locator('.card')).toHaveCount(1)
+})
+
+test('снимок прикрепляется, фото товара вырезается из него', async ({ page }) => {
+  const { files } = await start(page)
+  await fillOwn(page)
+  await page.getByLabel('Прикрепить снимок заказа').setInputFiles({ name: 'a.gif', mimeType: 'image/gif', buffer: Buffer.from('GIF89a') })
+  await expect(page.getByText('Подходят только снимки JPEG, PNG и WebP.')).toBeVisible()
+  await page.getByLabel('Прикрепить снимок заказа').setInputFiles(PICTURE)
+  await page.getByRole('button', { name: 'Вырезать из снимка' }).click()
+  const square = page.getByRole('img', { name: 'Выбранная часть' })
+  await expect(square).toBeVisible()
+  await page.getByLabel('Размер', { exact: true }).fill('50')
+  const before = (await square.boundingBox())!
+  await page.mouse.move(before.x + 20, before.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(before.x - 10, before.y - 10, { steps: 3 })
+  await page.mouse.up()
+  const after = (await square.boundingBox())!
+  expect(Math.round(before.x - after.x)).toBe(30)
+  expect(await problems(page)).toEqual([])
+  await page.screenshot({ path: 'test-results/look/crop-360.png' })
+  await page.getByRole('button', { name: 'Готово' }).click()
+  await expect(page.locator('.photo-field > img')).toBeVisible()
+  expect(files.size).toBe(2)
+  await save(page)
+  await expect(page.locator('.shots img')).toBeVisible()
+  expect(await page.locator('.top img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(256)
+})
+
+test('пожелание: запись, «Купил», отказ и покупка', async ({ page }) => {
+  await start(page)
+  await page.goto('/#/mine?tab=plan')
+  await page.getByRole('link', { name: 'Записать' }).click()
+  await save(page)
+  await expect(page.getByText('Введите название')).toBeVisible()
+  await field(page, 'Что купить').fill('Органайзер')
+  await field(page, 'Пожелание').fill('С перегородками')
+  await page.getByText('Подробнее').click()
+  await field(page, 'Количество').fill('2')
+  await field(page, 'Бюджет, сом').fill('800')
+  await field(page, 'Нужно к').fill('2027-01-20')
+  await save(page)
+  await expect(page.locator('.card')).toContainText('Нужно к 20 января')
+
+  await page.getByRole('link', { name: 'Купил: Органайзер' }).click()
+  await expect(field(page, 'Название')).toHaveValue('Органайзер')
+  await expect(field(page, 'Количество')).toHaveValue('2')
+  await page.getByRole('button', { name: 'Назад' }).click()
+  await expect(page.locator('.card')).toHaveCount(1)
+
+  await page.getByRole('link', { name: 'Купил: Органайзер' }).click()
+  await field(page, 'Цена за штуку, ¥').fill('20')
+  await field(page, 'Курс, сом за ¥1').fill('12,5')
+  await save(page)
+  await expect(page.getByRole('heading', { name: 'Моя покупка' })).toBeVisible()
+  await expect(page.getByText('С перегородками')).toBeVisible()
+  await page.goto('/#/mine')
+  await expect(page.getByRole('button', { name: 'Куплено 1' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Планирую 0' })).toBeVisible()
+})
+
+test('партия делится: часть себе, часть клиенту', async ({ page }) => {
+  await start(page)
+  await fillOwn(page)
+  await page.getByRole('button', { name: 'Разделить на нескольких' }).click()
+  const [mine, client] = [page.getByRole('group', { name: 'Часть 1' }), page.getByRole('group', { name: 'Часть 2' })]
+  await mine.getByLabel('Количество').fill('4')
+  await client.getByLabel('Количество').fill('8')
+  await client.getByLabel('Клиент', { exact: true }).fill('Айгуль')
+  await client.getByLabel('Цена за штуку, сом').fill('300')
+  await client.getByLabel('Предоплата, сом').fill('1000')
+  await expect(page.getByText('2 400 сом')).toBeVisible()
+  expect(await problems(page)).toEqual([])
+  await save(page)
+  await expect(page.getByRole('heading', { name: 'В этом же заказе' })).toBeVisible()
+  await page.goto('/#/orders')
+  await expect(page.locator('.order-row')).toContainText('долг 1 400')
+  await page.goto('/#/mine')
+  await expect(page.locator('.card')).toHaveCount(1)
+})
+
+test('нет связи: форма остаётся заполненной', async ({ page }) => {
+  await start(page)
+  await fillOwn(page)
+  await page.route('**/rest/v1/rpc/**', (route) => route.abort())
+  await save(page)
+  await expect(page.getByRole('alert')).toContainText('Всё введённое осталось здесь')
+  await expect(field(page, 'Название')).toHaveValue('Ночник зелёный')
+})
+
+for (const [width, height] of [[360, 740], [390, 844], [1280, 800]] as const) {
+  test(`новые экраны на ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await start(page)
+    const check = async (name: string) => {
+      expect(await problems(page), name).toEqual([])
+      await page.screenshot({ path: `test-results/look/${name}-${width}.png`, fullPage: true })
+    }
+    await fillOwn(page, 'Ночник-кролик')
+    await page.getByRole('button', { name: 'Для клиента' }).click()
+    await page.getByText('Вес, карго, ссылка, заметка').click()
+    await save(page)
+    await check('add-errors')
+    await page.getByRole('button', { name: 'Моё', exact: true }).click()
+    await field(page, 'Карго за штуку примерно, сом').fill('37,50')
+    await field(page, 'Едет, дней').fill('18')
+    await field(page, 'Заметка').fill('Качество хорошее')
+    await check('add')
+    await save(page)
+    await expect(page.getByRole('heading', { name: 'Моя покупка' })).toBeVisible()
+    await check('item')
+    await page.goto('/#/mine')
+    await expect(page.locator('.card')).toContainText('Примерно 200 сом за шт')
+    await check('mine')
+    await page.goto('/#/plan/new')
+    await field(page, 'Что купить').fill('Органайзер для кухни')
+    await field(page, 'Пожелание').fill('Белый или бежевый, чтобы помещался в ящик шириной 40 см')
+    await page.getByText('Подробнее').click()
+    await field(page, 'Бюджет, сом').fill('800')
+    await field(page, 'Нужно к').fill('2027-01-20')
+    await check('plan-form')
+    await save(page)
+    await expect(page.getByRole('link', { name: 'Купил: Органайзер для кухни' })).toBeVisible()
+    await check('plan')
+  })
+}

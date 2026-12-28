@@ -4,17 +4,16 @@ import { HashRouter, Link, Navigate, Route, Routes, useLocation } from 'react-ro
 import { BottomNav } from './components/ui/BottomNav'
 import { Empty } from './components/ui/Empty'
 import { supabase } from './lib/supabase'
+import { forgetLinks } from './lib/db/files'
+import { forgetData } from './lib/db/useData'
+import { Add, EditPurchase } from './pages/Add'
 import { Gallery } from './pages/Gallery'
+import { Item } from './pages/Item'
 import { Login } from './pages/Login'
+import { Mine } from './pages/Mine'
+import { Orders } from './pages/Orders'
+import { Plan } from './pages/Plan'
 import { Settings } from './pages/Settings'
-
-// Разделы пока пустые, их наполняют следующие задачи.
-const screens = [
-  { path: '/orders', title: 'Заказы', note: 'Здесь появятся заказы клиентов.' },
-  { path: '/add', title: 'Добавить', note: 'Здесь появится форма покупки и заказа.' },
-  { path: '/mine', title: 'Моё', note: 'Здесь появятся ваши покупки и планы.' },
-  { path: '/clients', title: 'Клиенты', note: 'Здесь появятся клиенты и их долги.' },
-]
 
 function Layout({ email }: { email: string }) {
   const { pathname } = useLocation()
@@ -22,28 +21,34 @@ function Layout({ email }: { email: string }) {
     // Без возврата значения: в новых браузерах scrollTo возвращает Promise, а React ждёт функцию.
     void window.scrollTo(0, 0)
   }, [pathname])
+  // На вложенных экранах меню скрыто, назад ведёт стрелка.
+  const nested = /^\/(add|purchase|item|plan)(\/|$)/.test(pathname)
   return (
     <>
-      <div className="with-nav">
+      <div className={nested ? undefined : 'with-nav'}>
         <Routes>
           <Route path="/home" element={
             <main className="page">
               <h1>Главная</h1>
               <Empty text="Здесь появится прибыль месяца и активные заказы.">
-                <Link className="btn secondary" to="/gallery">Посмотреть новый дизайн</Link>
                 <Link className="btn secondary" to="/settings">Настройки</Link>
               </Empty>
             </main>
           } />
-          {screens.map(({ path, title, note }) => (
-            <Route key={path} path={path} element={<main className="page"><h1>{title}</h1><Empty text={note} /></main>} />
-          ))}
+          <Route path="/clients" element={<main className="page"><h1>Клиенты</h1><Empty text="Здесь появятся клиенты и их долги." /></main>} />
+          <Route path="/orders" element={<Orders />} />
+          <Route path="/add" element={<Add />} />
+          <Route path="/purchase/:id" element={<EditPurchase />} />
+          <Route path="/mine" element={<Mine />} />
+          <Route path="/item/:id" element={<Item />} />
+          <Route path="/plan/new" element={<Plan />} />
+          <Route path="/plan/:id" element={<Plan />} />
           <Route path="/settings" element={<Settings email={email} />} />
           <Route path="/gallery" element={<Gallery />} />
           <Route path="*" element={<Navigate to="/home" replace />} />
         </Routes>
       </div>
-      <BottomNav active={pathname === '/gallery' ? '/home' : pathname} />
+      {!nested && <BottomNav active={pathname === '/gallery' ? '/home' : pathname} />}
     </>
   )
 }
@@ -53,7 +58,13 @@ export function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
 
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next))
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+      if (!next) {
+        forgetData()
+        forgetLinks()
+      }
+      setSession(next)
+    })
     return () => data.subscription.unsubscribe()
   }, [])
 
