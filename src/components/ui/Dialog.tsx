@@ -4,16 +4,18 @@ import { Button } from './Button'
 type Props = {
   title: string
   text?: string
-  confirm: string
+  confirm?: string
+  /** Вместо кнопки confirm, например ссылка. */
+  action?: ReactNode
   busy?: boolean
   error?: string | null
   children?: ReactNode
-  onConfirm: () => void
+  onConfirm?: () => void
   onClose: () => void
 }
 
 /** Подтверждение удаления или отмены. В text называем, что именно удаляется. */
-export function Dialog({ title, text, confirm, busy, error, children, onConfirm, onClose }: Props) {
+export function Dialog({ title, text, confirm, action, busy, error, children, onConfirm, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   useEffect(() => {
@@ -28,7 +30,7 @@ export function Dialog({ title, text, confirm, busy, error, children, onConfirm,
         {error && <p role="alert" className="alert">{error}</p>}
         <div className="btn-pair">
           <Button variant="secondary" onClick={onClose}>Назад</Button>
-          <Button disabled={busy} onClick={onConfirm}>{confirm}</Button>
+          {action ?? <Button disabled={busy} onClick={onConfirm}>{confirm}</Button>}
         </div>
       </div>
     </dialog>

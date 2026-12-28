@@ -67,22 +67,25 @@ function Lists({ data, tab, query, setQuery, setTab }: ListsProps) {
 
 function BoughtCard({ item, cost, photo }: { item: Item; cost?: ItemCost; photo?: string }) {
   return (
-    <Link className="card" to={`/item/${item.id}`}>
-      <div className="head">
-        <ProductPic src={photo} name={itemName(item)} size={68} />
-        <div>
-          <b>{itemName(item)}</b>
-          <p className="note">{item.platform && PLATFORMS[item.platform]}, {formatYuan(item.unit_price_fen ?? 0)}</p>
-          {item.note && <p className="note clamp">{item.note}</p>}
+    <article className="card">
+      <Link className="open" to={`/item/${item.id}`}>
+        <div className="head">
+          <ProductPic src={photo} name={itemName(item)} size={68} />
+          <div>
+            <b>{itemName(item)}</b>
+            <p className="note">{item.platform && PLATFORMS[item.platform]}, {formatYuan(item.unit_price_fen ?? 0)}</p>
+            {item.note && <p className="note clamp">{item.note}</p>}
+          </div>
         </div>
-      </div>
-      {cost && (
-        <div className="foot">
-          <span>{COST_WORD[cost.state]} <b>{formatSom(unitCost(item, cost))}</b> за шт</span>
-          {cost.days !== null && <span>{cost.daysExact ? 'Ехал' : '≈'} {days(cost.days)}</span>}
-        </div>
-      )}
-    </Link>
+        {cost && (
+          <div className="foot">
+            <span>{COST_WORD[cost.state]} <b>{formatSom(unitCost(item, cost))}</b> за шт</span>
+            {cost.days !== null && <span>{cost.daysExact ? 'Ехал' : '≈'} {days(cost.days)}</span>}
+          </div>
+        )}
+      </Link>
+      <Link className="btn primary wide" to={`/repeat/${item.id}`} aria-label={`Заказать для клиента: ${itemName(item)}`}>Заказать для клиента</Link>
+    </article>
   )
 }
 const COST_WORD: Record<ItemCost['state'], string> = { exact: 'Вышло', approx: 'Примерно', no_cargo: 'Без карго' }

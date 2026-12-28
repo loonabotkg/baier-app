@@ -122,7 +122,8 @@ function Details({ data, item, reload }: { data: Data; item: ItemRow; reload: ()
         </section>
       )}
 
-      <Link className="btn primary" to={`/purchase/${buy.id}`}>Изменить</Link>
+      <Link className="btn primary" to={`/repeat/${item.id}`}>{isMine(item) ? 'Заказать для клиента' : 'Повторить для другого клиента'}</Link>
+      <Link className="btn secondary" to={`/purchase/${buy.id}`}>Изменить</Link>
       {isMine(item) && siblings.every(isMine) && <Button variant="secondary" wide onClick={() => setAsking(true)}>Удалить</Button>}
       {asking && (
         <Dialog

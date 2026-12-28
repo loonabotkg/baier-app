@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ClientDialog } from '../components/ClientDialog'
+import { MessageDialog } from '../components/MessageDialog'
 import { OrderLine } from '../components/OrderLine'
 import { byNeed, PlanCard } from '../components/PlanCard'
+import { Button } from '../components/ui/Button'
 import { Empty } from '../components/ui/Empty'
 import { MoneyCard } from '../components/ui/MoneyCard'
 import { ProductPic } from '../components/ui/ProductPic'
@@ -12,6 +14,7 @@ import type { Data } from '../lib/db/data'
 import { useFileUrls } from '../lib/db/files'
 import { clientView, type ClientView } from '../lib/db/orders'
 import { useData } from '../lib/db/useData'
+import { reminder } from '../lib/messages'
 import { formatSom } from '../lib/money'
 import { paymentLabel } from './Order'
 
@@ -29,6 +32,7 @@ export function Client() {
 
 function Details({ data, view, reload }: { data: Data; view: ClientView; reload: () => Promise<unknown> }) {
   const [editing, setEditing] = useState(false)
+  const [writing, setWriting] = useState(false)
   const { client, orders, planned, payments, debtTyiyn, totalTyiyn, earned } = view
   const wishes = planned.flatMap((row) => row.items).sort(byNeed)
   const urlOf = useFileUrls([...orders.map((row) => row.items[0]?.photo_path ?? null), ...wishes.map((item) => item.photo_path)])
@@ -48,6 +52,7 @@ function Details({ data, view, reload }: { data: Data; view: ClientView; reload:
         <MoneyCard small label={debtTyiyn < 0 ? 'Аванс клиента' : 'Долг'} tyiyn={Math.abs(debtTyiyn)} />
         <MoneyCard small soft label={`${earned.tyiyn < 0 ? 'Убыток' : 'Заработано'}${earned.approx ? ' ≈' : ''}`} tyiyn={Math.abs(earned.tyiyn)} />
       </div>
+      {debtTyiyn > 0 && <Button variant="secondary" wide onClick={() => setWriting(true)}>Напомнить о долге</Button>}
       {earned.approx && <p className="note">Заработок предварительный: у части заказов ещё нет точного карго.</p>}
 
       <section>
@@ -71,6 +76,7 @@ function Details({ data, view, reload }: { data: Data; view: ClientView; reload:
         <Link className="btn secondary" to={`/plan/new?client=${client.id}`}>Пожелание</Link>
         <Link className="btn primary" to={`/add?client=${client.id}`}>Новый заказ</Link>
       </div>
+      {writing && <MessageDialog contact={client.contact} messages={[{ id: 'debt', label: 'Долг', text: reminder(client.name, orders, debtTyiyn) }]} onClose={() => setWriting(false)} />}
       {editing && <ClientDialog client={client} clients={data.clients} reload={reload} onClose={() => setEditing(false)} />}
     </>
   )

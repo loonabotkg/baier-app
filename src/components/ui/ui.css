@@ -205,3 +205,4 @@ button.row b { flex: none; font-weight: 600; }
 a.row { min-height: 56px; padding: 6px 0; color: inherit; text-decoration: none; }
 a.row > span { min-width: 0; overflow-wrap: anywhere; }
 a.row > b { flex: none; font-weight: 600; }
+.card .open { display: grid; gap: inherit; color: inherit; text-decoration: none; }

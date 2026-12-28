@@ -43,7 +43,10 @@ function Summary({ data, month }: { data: Data; month: string }) {
       <ProfitCard {...summary} links={{ revenue: `/month?month=${month}`, expenses: `/expenses?month=${month}` }} />
       {orders.length === 0 && <p className="note">{everGiven ? 'В этом месяце выданных заказов нет.' : 'Прибыль появится, когда выдадите первый заказ.'}</p>}
       {summary.approx && <p className="note">Примерно, потому что у части заказов ещё нет точного карго.</p>}
-      <Link className="btn secondary" to="/expense/new">Записать расход</Link>
+      <div className="btn-pair">
+        <Link className="btn secondary" to="/calculator">Посчитать цену</Link>
+        <Link className="btn secondary" to="/expense/new">Записать расход</Link>
+      </div>
       <div className="top"><h2>Активные заказы</h2>{active.length > 0 && <b style={{ color: 'var(--accent-text)' }}>{active.length}</b>}</div>
       {active.length > 0 ? <ActiveOrders views={active} /> : <Empty text="Заказов в работе нет."><Link className="btn primary" to="/add">Добавить заказ</Link></Empty>}
     </>

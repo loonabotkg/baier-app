@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { MessageDialog } from '../components/MessageDialog'
 import { CancelDialog, DeletePaymentDialog, PaymentDialog, StageDialog } from '../components/OrderDialogs'
 import { Button } from '../components/ui/Button'
 import { Empty } from '../components/ui/Empty'
@@ -14,6 +15,7 @@ import { useFileUrls } from '../lib/db/files'
 import { orderView, type OrderView, type Payment } from '../lib/db/orders'
 import { useData } from '../lib/db/useData'
 import { itemCosts, itemName, parcelStatus, PLATFORMS, pricingOf, variantOf, type Item } from '../lib/db/views'
+import { KIND_LABELS, messageFor, messageKinds } from '../lib/messages'
 import { formatSom } from '../lib/money'
 import { formatDate } from '../lib/text'
 
@@ -29,7 +31,7 @@ export function Order() {
   )
 }
 
-type Open = 'payment' | 'refund' | 'stage' | 'cancel' | Payment | null
+type Open = 'message' | 'payment' | 'refund' | 'stage' | 'cancel' | Payment | null
 
 function Details({ data, view, reload }: { data: Data; view: OrderView; reload: () => Promise<unknown> }) {
   const [open, setOpen] = useState<Open>(null)
@@ -43,6 +45,7 @@ function Details({ data, view, reload }: { data: Data; view: OrderView; reload: 
   const cargo = money.cargoTyiyn ?? money.estCargoTyiyn
   // Процент и сумма сверху зависят от себестоимости, а она без карго ещё неполная.
   const approx = money.cargoTyiyn === null && items.some((item) => item.pricing_mode !== 'per_unit')
+  const kinds = messageKinds(view)
   const close = { reload, onClose: () => setOpen(null) }
 
   return (
@@ -97,6 +100,7 @@ function Details({ data, view, reload }: { data: Data; view: OrderView; reload: 
           <Button variant={wished.length ? 'secondary' : 'primary'} onClick={() => setOpen('payment')}>Внести оплату</Button>
         </div>
       )}
+      {kinds.length > 0 && <Button variant="secondary" wide onClick={() => setOpen('message')}>Написать клиенту</Button>}
       <nav className="links" aria-label="Другие действия">
         {!cancelled && wished.map((item) => <Link key={item.id} className="link-btn" to={`/plan/${item.id}`}>Изменить{wished.length > 1 && `: ${itemName(item)}`}</Link>)}
         {!cancelled && purchaseIds.map((id, i) => <Link key={id} className="link-btn" to={`/purchase/${id}`}>Изменить{purchaseIds.length > 1 && ` покупку ${i + 1}`}</Link>)}
@@ -108,6 +112,7 @@ function Details({ data, view, reload }: { data: Data; view: OrderView; reload: 
       </nav>
 
       {(open === 'payment' || open === 'refund') && <PaymentDialog view={view} kind={open} {...close} />}
+      {open === 'message' && <MessageDialog contact={client.contact} messages={kinds.map((kind) => ({ id: kind, label: KIND_LABELS[kind], text: messageFor(kind, view) }))} onClose={() => setOpen(null)} />}
       {open === 'stage' && <StageDialog view={view} {...close} />}
       {open === 'cancel' && <CancelDialog view={view} costs={itemCosts(data)} {...close} />}
       {open !== null && typeof open === 'object' && <DeletePaymentDialog payment={open} {...close} />}

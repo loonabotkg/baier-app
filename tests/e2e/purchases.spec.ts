@@ -52,7 +52,7 @@ test('своя покупка: форма, расчёт, список, поис�
   await field(page, 'Найти').fill('плед')
   await expect(page.getByText('Ничего не нашлось.')).toBeVisible()
   await field(page, 'Найти').fill('00123')
-  await page.locator('.card').click()
+  await page.locator('.card .open').click()
   await page.getByRole('button', { name: 'Удалить' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Удалить' }).click()
   await expect(page.getByText('Своих покупок пока нет.')).toBeVisible()
