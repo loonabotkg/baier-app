@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { orderTotal, type Pricing } from '../lib/calc'
 import type { Data } from '../lib/db/data'
 import { fileProblem, removeFiles, uploadFile, useFileUrls } from '../lib/db/files'
+import { attachAfterSave } from '../lib/db/parcels'
 import { changes, mergeInto, purchaseInput, savePurchase, updatePurchase, type PurchaseInput } from '../lib/db/purchases'
 import { PLATFORMS } from '../lib/db/views'
 import { formatSom, formatYuan } from '../lib/money'
@@ -98,6 +99,8 @@ export function PurchaseForm({ data, reload, draftKey, initial, start, doubtful 
   async function finish(id: string) {
     forget()
     void removeFiles(savedShots.filter((shot) => !form.shots.includes(shot)))
+    // Не вышло: покупка уже сохранена, а посылку можно привязать на её экране.
+    await attachAfterSave(id, data.items.filter((row) => row.purchase_id === id).map((row) => row.id)).catch(() => undefined)
     const fresh = await reload()
     const items = fresh?.items.filter((row) => row.purchase_id === id) ?? []
     // Вся покупка для одного заказа: открываем его. Иначе карточку товара.

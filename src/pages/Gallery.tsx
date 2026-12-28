@@ -33,7 +33,7 @@ function HomeSample() {
         <IconButton icon="search" label="Поиск" />
       </header>
       <div style={{ marginTop: 18 }}>
-        <ProfitCard revenue={8400000} goodsAndCargo={6200000} expenses={350000} profit={1850000} approx={false} />
+        <ProfitCard revenue={8400000} goodsAndCargo={6200000} expenses={350000} profit={1850000} approx={false} refined={false} />
       </div>
       <div className="top" style={{ marginTop: 14 }}>
         <h2>Активные заказы</h2>
@@ -129,7 +129,7 @@ export function Gallery() {
         </div>
 
         <h2>Убыток и пустой список</h2>
-        <ProfitCard revenue={300000} goodsAndCargo={280000} expenses={60000} profit={-40000} approx />
+        <ProfitCard revenue={300000} goodsAndCargo={280000} expenses={60000} profit={-40000} approx refined={false} />
         <Empty text="Заказов пока нет"><Button>Добавить заказ</Button></Empty>
         <Button variant="secondary" wide onClick={() => setAsking(true)}>Отменить заказ</Button>
       </div>

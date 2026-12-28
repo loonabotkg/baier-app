@@ -18,7 +18,7 @@ export async function problems(page: Page) {
       if (ownText && style.display !== 'inline' && el.scrollWidth > el.clientWidth + 1) found.push(`обрезан: ${name}`)
       if (ownText && parseFloat(style.fontSize) < 13) found.push(`мелкий текст: ${name}`)
       if (el.matches('button, a, input:not([type=checkbox], [type=radio]), label.btn, summary') && box.height < 44) found.push(`низкая кнопка ${box.height}: ${name}`)
-      if (el.matches('input:not([type=range], [type=radio]), textarea') && parseFloat(style.fontSize) < 16) found.push(`мелкое поле: ${name}`)
+      if (el.matches('input:not([type=range], [type=radio], [type=checkbox]), textarea') && parseFloat(style.fontSize) < 16) found.push(`мелкое поле: ${name}`)
     }
     return found
   })

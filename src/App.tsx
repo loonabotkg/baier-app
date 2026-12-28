@@ -15,6 +15,8 @@ import { Login } from './pages/Login'
 import { Mine } from './pages/Mine'
 import { Order } from './pages/Order'
 import { Orders } from './pages/Orders'
+import { Parcel } from './pages/Parcel'
+import { Parcels } from './pages/Parcels'
 import { Plan } from './pages/Plan'
 import { Settings } from './pages/Settings'
 
@@ -25,7 +27,7 @@ function Layout({ email }: { email: string }) {
     void window.scrollTo(0, 0)
   }, [pathname])
   // На вложенных экранах меню скрыто, назад ведёт стрелка.
-  const nested = /^\/(add|purchase|item|plan|order)(\/|$)/.test(pathname)
+  const nested = /^\/(add|purchase|item|plan|order|parcel)(\/|$)/.test(pathname)
   return (
     <>
       <div className={nested ? undefined : 'with-nav'}>
@@ -40,6 +42,9 @@ function Layout({ email }: { email: string }) {
           } />
           <Route path="/clients" element={<Clients />} />
           <Route path="/client/:id" element={<Client />} />
+          <Route path="/parcels" element={<Parcels />} />
+          <Route path="/parcel/new" element={<Parcel />} />
+          <Route path="/parcel/:id" element={<Parcel />} />
           <Route path="/order/:id" element={<Order />} />
           <Route path="/orders" element={<Orders />} />
           <Route path="/add" element={<Add />} />
@@ -53,7 +58,7 @@ function Layout({ email }: { email: string }) {
           <Route path="*" element={<Navigate to="/home" replace />} />
         </Routes>
       </div>
-      {!nested && <BottomNav active={pathname === '/gallery' ? '/home' : pathname.startsWith('/client/') ? '/clients' : pathname} />}
+      {!nested && <BottomNav active={pathname === '/gallery' ? '/home' : pathname.startsWith('/client/') ? '/clients' : pathname === '/parcels' ? '/orders' : pathname} />}
     </>
   )
 }

@@ -9,6 +9,8 @@ export type OrderMoney = {
   /** Ожидаемое карго на весь заказ. */
   estCargoTyiyn: number | null
   expensesTyiyn: number
+  /** Карго узнали или исправили уже после выдачи. */
+  refined?: boolean
 }
 
 /** Прибыль заказа. approx: взято ожидаемое карго. no_cargo: карго ещё не учтено. */
@@ -44,16 +46,17 @@ export function monthSummary(
   orders: (OrderMoney & { givenOn: string | null })[],
   looseExpenses: { on: string; tyiyn: number }[],
   month: string,
-): { revenue: number; goodsAndCargo: number; expenses: number; profit: number; approx: boolean } {
+): { revenue: number; goodsAndCargo: number; expenses: number; profit: number; approx: boolean; refined: boolean } {
   if (!/^\d{4}-\d{2}$/.test(month)) throw new RangeError('Месяц нужен в виде 2026-12')
   const inMonth = (date: string | null) => date !== null && date.startsWith(`${month}-`)
-  const result = { revenue: 0, goodsAndCargo: 0, expenses: 0, profit: 0, approx: false }
+  const result = { revenue: 0, goodsAndCargo: 0, expenses: 0, profit: 0, approx: false, refined: false }
   for (const order of orders) {
     if (!inMonth(order.givenOn)) continue
     result.revenue += order.totalTyiyn
     result.goodsAndCargo += order.goodsTyiyn + (order.cargoTyiyn ?? order.estCargoTyiyn ?? 0)
     result.expenses += order.expensesTyiyn
     if (order.cargoTyiyn === null) result.approx = true
+    if (order.refined) result.refined = true
   }
   for (const expense of looseExpenses) if (inMonth(expense.on)) result.expenses += expense.tyiyn
   result.profit = result.revenue - result.goodsAndCargo - result.expenses

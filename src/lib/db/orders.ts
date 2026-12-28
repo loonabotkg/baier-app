@@ -2,7 +2,7 @@ import { orderProfit, type Stage } from '../crm'
 import { supabase } from '../supabase'
 import { loadData, type Data } from './data'
 import type { Tables } from './types'
-import { itemCosts, itemName, ordersMoney, type Item, type ItemCost, type OrderSums } from './views'
+import { itemCosts, itemName, ordersMoney, parcelStatus, STAGES, type Item, type ItemCost, type OrderSums } from './views'
 
 export type Payment = Tables['payments']
 export type OrderView = {
@@ -11,6 +11,10 @@ export type OrderView = {
   items: Item[]
   /** Товар и количество, а если товара в заказе не осталось, то пометка об отмене. */
   title: string
+  /** Посылки, в которых едут товары заказа. */
+  parcels: Tables['parcels'][]
+  /** Этап словами: у заказа в пути ещё и день. */
+  stageText: string
   payments: Payment[]
   money: OrderSums
   /** Больше нуля: клиент должен. Меньше нуля: деньги клиента у байера. */
@@ -34,12 +38,9 @@ export async function setStage(orderId: string, stage: Stage, givenOn: string | 
   if (error) throw error
 }
 
-/** Сколько спишется при отмене: товар и уже оплаченное карго. Ожидаемое карго ещё не потрачено. */
+/** Сколько спишется при отмене: товар с доставкой по Китаю. Карго посылки попадает в расходы само, когда известно. */
 export function writeOffCost(items: Item[], costs: Map<string, ItemCost>): number {
-  return items.reduce((sum, item) => {
-    const cost = costs.get(item.id)
-    return cost ? sum + cost.goodsTyiyn + (cost.state === 'exact' ? (cost.cargoTyiyn ?? 0) : 0) : sum
-  }, 0)
+  return items.reduce((sum, item) => sum + (costs.get(item.id)?.goodsTyiyn ?? 0), 0)
 }
 /** itemsTo: куда деть купленный товар. null: ничего ещё не куплено. */
 export async function cancelOrder(orderId: string, itemsTo: 'own' | 'write_off' | null): Promise<void> {
@@ -63,9 +64,13 @@ export function orderViews(data: Data): OrderView[] {
     if (!client) return []
     const items = data.items.filter((item) => item.order_id === order.id).sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))
     const sums = money.get(order.id)!
+    const parcels = data.parcels.filter((parcel) => items.some((item) => item.parcel_id === parcel.id))
+    // Едет несколько посылок: показываем ту, что в пути дольше.
+    const sent = parcels.filter((parcel) => parcel.sent_on && !parcel.arrived_on).sort((a, b) => a.sent_on!.localeCompare(b.sent_on!))[0]
     const rest = items.length > 1 ? ` и ещё ${items.length - 1}` : ''
     return [{
-      order, client, items, money: sums,
+      order, client, items, money: sums, parcels,
+      stageText: order.stage === 'transit' && sent ? parcelStatus(data, sent) : STAGES[order.stage],
       title: items[0] ? `${itemName(items[0])}, ${items[0].qty}\u00a0шт${rest}` : (order.note ?? 'Без товара'),
       payments: data.payments.filter((row) => row.order_id === order.id).sort((a, b) => a.paid_on.localeCompare(b.paid_on) || a.created_at.localeCompare(b.created_at)),
       debtTyiyn: (order.stage === 'planned' ? 0 : sums.totalTyiyn) - sums.paidTyiyn,

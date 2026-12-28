@@ -97,6 +97,7 @@ export function CancelDialog({ view, costs, reload, onClose }: Props & { costs: 
   const [itemsTo, setItemsTo] = useState<'own' | 'write_off'>('own')
   const bought = view.items.some((item) => item.purchase_id !== null)
   const cost = formatSom(writeOffCost(view.items, costs))
+  const cargo = view.items.reduce((sum, item) => sum + (costs.get(item.id)?.state === 'exact' ? (costs.get(item.id)!.cargoTyiyn ?? 0) : 0), 0)
   return (
     <Dialog
       title="Отменить заказ?" confirm="Отменить заказ" busy={busy} error={error} onClose={onClose}
@@ -107,7 +108,7 @@ export function CancelDialog({ view, costs, reload, onClose }: Props & { costs: 
         <div role="radiogroup" aria-label="Куда деть товар">
           <label className="check"><input type="radio" name="items" checked={itemsTo === 'own'} onChange={() => setItemsTo('own')} />Оставить товар себе</label>
           <label className="check"><input type="radio" name="items" checked={itemsTo === 'write_off'} onChange={() => setItemsTo('write_off')} />Списать в убыток</label>
-          <p className="note">{itemsTo === 'own' ? 'Товар перейдёт в «Моё» и в расходы не попадёт.' : `В расходы запишется ${cost}.`}</p>
+          <p className="note">{itemsTo === 'own' ? 'Товар перейдёт в «Моё» и в расходы не попадёт.' : `В расходы запишется ${cost}.${cargo > 0 ? ` Карго ${formatSom(cargo)} тоже останется в расходах.` : ''}`}</p>
         </div>
       )}
       {view.money.paidTyiyn > 0 && <p className="note">Клиент заплатил {formatSom(view.money.paidTyiyn)}. Когда вернёте деньги, запишите возврат в этом заказе.</p>}

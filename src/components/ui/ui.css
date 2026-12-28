@@ -182,3 +182,10 @@ button.row { width: 100%; min-height: var(--tap); padding: 0; background: none; 
 button.row span { min-width: 0; color: var(--muted); overflow-wrap: anywhere; }
 button.row b { flex: none; font-weight: 600; }
 .links { display: grid; justify-items: start; }
+
+/* Посылки */
+.late { font-size: var(--text-note); font-weight: 600; color: var(--accent-text); }
+.pick { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.pick input { flex: none; }
+.pick > span { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pick .share { flex: none; }

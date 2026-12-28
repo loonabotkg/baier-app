@@ -44,6 +44,7 @@ export type Tables = {
     track_numbers: string[]
     weight_g: number | null
     cargo_tyiyn: number | null
+    cargo_on: string | null
     sent_on: string | null
     arrived_on: string | null
   }
@@ -125,6 +126,8 @@ export type Database = {
       add_payment: { Args: { p: object }; Returns: string }
       set_stage: { Args: { p_id: string; p_stage: Stage; p_given_on: string | null }; Returns: undefined }
       cancel_order: { Args: { p_id: string; p_items: 'own' | 'write_off' | null; p_cost_tyiyn: number }; Returns: undefined }
+      save_parcel: { Args: { p: object; p_id: string | null; p_items: string[] }; Returns: string }
+      attach_items: { Args: { p_parcel: string; p_items: string[] }; Returns: undefined }
       delete_purchase: { Args: { p_id: string }; Returns: undefined }
     }
   }

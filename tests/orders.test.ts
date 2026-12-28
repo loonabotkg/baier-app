@@ -130,7 +130,7 @@ describe('отмена', () => {
     expect(data.expenses).toMatchObject([{ order_id: id, category: 'defects', amount_tyiyn: 195000 }])
     expect(data.items.filter(isMine)).toEqual([])
     await db.exec(`update expenses set spent_on = '${DAY}'`)
-    expect(await month()).toEqual({ revenue: 0, goodsAndCargo: 0, expenses: 195000, profit: -195000, approx: false })
+    expect(await month()).toEqual({ revenue: 0, goodsAndCargo: 0, expenses: 195000, profit: -195000, approx: false, refined: false })
     expect((await view(id)).debtTyiyn).toBe(0)
   })
   test('до выкупа отменяется без вопроса о товаре, отменённый заказ не меняется', async () => {

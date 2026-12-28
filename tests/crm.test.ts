@@ -55,7 +55,7 @@ describe('месяц', () => {
     { ...money(34000, 22000, 4000, 500), givenOn: '2026-12-31' },
   ]
   const loose = [{ on: '2026-12-10', tyiyn: som(2000) }]
-  const december = { revenue: som(84000), goodsAndCargo: som(62000), expenses: som(3500), profit: som(18500), approx: false }
+  const december = { revenue: som(84000), goodsAndCargo: som(62000), expenses: som(3500), profit: som(18500), approx: false, refined: false }
 
   test('84 000 − 62 000 − 3 500 = 18 500', () => expect(monthSummary(given, loose, '2026-12')).toEqual(december))
   test('другой месяц, невыданные и планируемые не входят', () => {
@@ -68,7 +68,7 @@ describe('месяц', () => {
     expect(monthSummary([...given, ...extra], extraLoose, '2026-12')).toEqual(december)
   })
   test('пустой месяц: нули', () => {
-    expect(monthSummary([], [], '2026-12')).toEqual({ revenue: 0, goodsAndCargo: 0, expenses: 0, profit: 0, approx: false })
+    expect(monthSummary([], [], '2026-12')).toEqual({ revenue: 0, goodsAndCargo: 0, expenses: 0, profit: 0, approx: false, refined: false })
   })
   test('только расходы: убыток', () => expect(monthSummary([], loose, '2026-12').profit).toBe(som(-2000)))
   test('ожидаемое карго входит, месяц помечен «примерно»', () => {

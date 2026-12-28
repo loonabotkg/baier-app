@@ -1,5 +1,7 @@
 import { cargoShares, goodsCosts, orderTotal, type Line, type Pricing } from '../calc'
 import type { OrderMoney, Stage } from '../crm'
+import { transitText } from '../match'
+import { formatDate, today } from '../text'
 import type { Data } from './data'
 import type { Platform, Tables } from './types'
 
@@ -27,18 +29,19 @@ export function clientOf(data: Data, item: Item): Tables['clients'] | undefined 
 export const itemName = (item: Pick<Item, 'name_ru' | 'name_zh'>) => item.name_ru || item.name_zh || ''
 export const variantOf = (params: Record<string, string>) => Object.values(params).join(', ')
 
-const line = (item: Item): Line => ({ id: item.id, qty: item.qty, unitPriceFen: item.unit_price_fen ?? 0, weightG: item.weight_g })
+/** Строка для расчётов себестоимости и карго. */
+export const lineOf = (item: Item): Line => ({ id: item.id, qty: item.qty, unitPriceFen: item.unit_price_fen ?? 0, weightG: item.weight_g })
 
 /** Себестоимость каждой купленной строки: по курсу её покупки, доставка и карго делятся между всеми соседями. */
 export function itemCosts(data: Data): Map<string, ItemCost> {
   const goods: Record<string, number> = {}
   for (const buy of data.purchases) {
-    const lines = data.items.filter((item) => item.purchase_id === buy.id).map(line)
+    const lines = data.items.filter((item) => item.purchase_id === buy.id).map(lineOf)
     if (lines.length) Object.assign(goods, goodsCosts(lines, buy.domestic_fen, buy.discount_fen, buy.rate))
   }
   const cargo: Record<string, number> = {}
   for (const parcel of data.parcels) {
-    const lines = data.items.filter((item) => item.parcel_id === parcel.id).map(line)
+    const lines = data.items.filter((item) => item.parcel_id === parcel.id).map(lineOf)
     if (lines.length && parcel.cargo_tyiyn !== null) Object.assign(cargo, cargoShares(parcel.cargo_tyiyn, lines))
   }
   const costs = new Map<string, ItemCost>()
@@ -72,6 +75,7 @@ export type OrderSums = OrderMoney & { givenOn: string | null; paidTyiyn: number
 /** Деньги каждого заказа. Своих вещей здесь нет, поэтому на прибыль они не влияют. */
 export function ordersMoney(data: Data): Map<string, OrderSums> {
   const costs = itemCosts(data)
+  const cargoOn = new Map(data.parcels.map((parcel): [string | null, string | null] => [parcel.id, parcel.cargo_on]))
   return new Map(data.orders.map((order) => {
     const lines = data.items.filter((item) => item.order_id === order.id).map((item) => {
       const cost = costs.get(item.id) ?? { goodsTyiyn: 0, cargoTyiyn: null, state: 'no_cargo' as const }
@@ -81,8 +85,9 @@ export function ordersMoney(data: Data): Map<string, OrderSums> {
     const cargo = sum(lines.map((l) => l.cargoTyiyn ?? 0))
     const expensesTyiyn = sum(data.expenses.filter((e) => e.order_id === order.id).map((e) => e.amount_tyiyn))
     const paidTyiyn = sum(data.payments.filter((p) => p.order_id === order.id).map((p) => (p.kind === 'refund' ? -p.amount_tyiyn : p.amount_tyiyn)))
-    // За отменённый заказ клиент не должен, а списанный товар уже стоит в расходах.
-    if (order.stage === 'cancelled') return [order.id, { givenOn: null, totalTyiyn: 0, goodsTyiyn: 0, cargoTyiyn: 0, estCargoTyiyn: 0, expensesTyiyn, paidTyiyn }]
+    const paidCargo = sum(lines.map((l) => (l.state === 'exact' ? (l.cargoTyiyn ?? 0) : 0)))
+    // За отменённый заказ клиент не должен. Списанный товар стоит в расходах, а его карго считается по посылке.
+    if (order.stage === 'cancelled') return [order.id, { givenOn: null, totalTyiyn: 0, goodsTyiyn: 0, cargoTyiyn: paidCargo, estCargoTyiyn: paidCargo, expensesTyiyn, paidTyiyn, refined: false }]
     return [order.id, {
       givenOn: order.given_on,
       totalTyiyn: sum(lines.map((l) => l.total)),
@@ -90,6 +95,7 @@ export function ordersMoney(data: Data): Map<string, OrderSums> {
       cargoTyiyn: lines.length && lines.every((l) => l.state === 'exact') ? cargo : null,
       estCargoTyiyn: lines.length && lines.every((l) => l.state !== 'no_cargo') ? cargo : null,
       expensesTyiyn, paidTyiyn,
+      refined: order.given_on !== null && data.items.some((item) => item.order_id === order.id && (cargoOn.get(item.parcel_id) ?? '') > order.given_on!),
     }]
   }))
 }
@@ -97,8 +103,23 @@ export function ordersMoney(data: Data): Map<string, OrderSums> {
 /** Всё для monthSummary. Расходы отменённых заказов идут по своей дате: выдачи у таких заказов не будет. */
 export function monthInput(data: Data): { orders: OrderSums[]; loose: { on: string; tyiyn: number }[] } {
   const cancelled = new Set(data.orders.filter((order) => order.stage === 'cancelled').map((order) => order.id))
+  const costs = itemCosts(data)
   return {
     orders: [...ordersMoney(data).values()],
-    loose: data.expenses.filter((row) => row.order_id === null || cancelled.has(row.order_id)).map((row) => ({ on: row.spent_on, tyiyn: row.amount_tyiyn })),
+    loose: [
+      ...data.expenses.filter((row) => row.order_id === null || cancelled.has(row.order_id)).map((row) => ({ on: row.spent_on, tyiyn: row.amount_tyiyn })),
+      // Карго списанного товара: в самом списании его нет, поэтому второй раз оно не считается.
+      ...data.items.flatMap((item) => {
+        const cost = costs.get(item.id)
+        const parcel = data.parcels.find((row) => row.id === item.parcel_id)
+        if (!parcel || !cancelled.has(item.order_id ?? '') || cost?.state !== 'exact') return []
+        return [{ on: parcel.cargo_on ?? parcel.created_at.slice(0, 10), tyiyn: cost.cargoTyiyn ?? 0 }]
+      }),
+    ],
   }
+}
+
+export function parcelStatus(data: Data, parcel: Tables['parcels']): string {
+  if (parcel.arrived_on) return `Прибыла ${formatDate(parcel.arrived_on)}`
+  return parcel.sent_on ? transitText(parcel.sent_on, data.settings.delay_days, today()) : 'Ещё не отправлена'
 }

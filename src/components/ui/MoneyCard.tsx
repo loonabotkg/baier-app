@@ -19,9 +19,9 @@ export function MoneyCard({ label, tyiyn, soft, small, aside }: Props) {
 }
 
 /** Прибыль месяца с полосой: товар и карго, расходы, прибыль. */
-export function ProfitCard({ revenue, goodsAndCargo, expenses, profit, approx }: ReturnType<typeof monthSummary>) {
+export function ProfitCard({ revenue, goodsAndCargo, expenses, profit, approx, refined }: ReturnType<typeof monthSummary>) {
   const parts = [['goods', goodsAndCargo], ['expenses', expenses], ['profit', profit]] as const
-  const label = `${profit < 0 ? 'Убыток' : 'Прибыль'}${approx ? ' примерно' : ''}`
+  const label = `${profit < 0 ? 'Убыток' : 'Прибыль'}${approx ? ' примерно' : refined ? ', уточнено' : ''}`
   return (
     <section className="money month-profit">
       <div className="label">{label}</div>

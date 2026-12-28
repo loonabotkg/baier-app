@@ -19,9 +19,10 @@ export function Orders() {
   const { data, failed, reload } = useData()
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab')
+  const way = data?.parcels.filter((row) => row.arrived_on === null).length ?? 0
   return (
     <main className="page wide stack">
-      <h1>Заказы</h1>
+      <header className="top"><h1>Заказы</h1><Link className="link-btn" to="/parcels">Посылки{way > 0 && ` ${way}`}</Link></header>
       {data ? <Lists data={data} tab={tab === 'plan' || tab === 'done' ? tab : 'active'} setTab={(next) => setParams(next === 'active' ? {} : { tab: next }, { replace: true })} />
         : <Waiting failed={failed} onRetry={() => void reload()} />}
       {data && failed && <p role="alert" className="alert">Не получилось обновить. Показано то, что загружено раньше.</p>}
