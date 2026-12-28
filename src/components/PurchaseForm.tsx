@@ -6,8 +6,9 @@ import { fileProblem, removeFiles, uploadFile, useFileUrls } from '../lib/db/fil
 import { attachAfterSave } from '../lib/db/parcels'
 import { changes, mergeInto, purchaseInput, savePurchase, updatePurchase, type PurchaseInput } from '../lib/db/purchases'
 import { PLATFORMS } from '../lib/db/views'
-import { formatSom, formatYuan } from '../lib/money'
-import { emptyForm, emptyGood, emptyPart, formFromInput, readForm, type Form, type FormGood, type FormPart, type ReadForm } from '../lib/purchase-form'
+import { cargoPerUnit } from '../lib/cargo'
+import { formatSom, formatYuan, parseMoney } from '../lib/money'
+import { emptyForm, emptyGood, emptyPart, formFromInput, readForm, whole, type Form, type FormGood, type FormPart, type ReadForm } from '../lib/purchase-form'
 import { formatRate, today } from '../lib/text'
 import { useDraft } from '../lib/useDraft'
 import { FileButton, PhotoField } from './PhotoField'
@@ -216,9 +217,10 @@ export function PurchaseForm({ data, reload, draftKey, initial, start, doubtful 
             <div className="stack">
               <div className="btn-pair">
                 <Field label="Вес штуки, г" inputMode="numeric" value={good.weight} onChange={(e) => setGood(g, { weight: e.target.value })} {...at(`goods.${g}.weight`)} />
-                <Field label="Едет, дней" inputMode="numeric" value={good.estDays} onChange={(e) => setGood(g, { estDays: e.target.value })} {...at(`goods.${g}.estDays`)} />
+                <Field label="Карго за 1 кг, сом" inputMode="decimal" value={good.cargoKg ?? ''} onChange={(e) => setGood(g, { cargoKg: e.target.value })} {...at(`goods.${g}.cargoKg`)} />
               </div>
-              <Field label="Карго за штуку примерно, сом" inputMode="decimal" value={good.estCargo} onChange={(e) => setGood(g, { estCargo: e.target.value })} {...at(`goods.${g}.estCargo`)} />
+              <CargoNote good={good} onClear={() => setGood(g, { estCargo: '' })} />
+              <Field label="Едет, дней" inputMode="numeric" value={good.estDays} onChange={(e) => setGood(g, { estDays: e.target.value })} {...at(`goods.${g}.estDays`)} />
               <Field label="Ссылка на товар" inputMode="url" value={good.url} onChange={(e) => setGood(g, { url: e.target.value })} {...at(`goods.${g}.url`)} />
               <Field label="Китайское название" value={good.nameZh} onChange={(e) => setGood(g, { nameZh: e.target.value })} {...at(`goods.${g}.nameZh`)} />
               <Area label="Заметка" value={good.note} onChange={(e) => setGood(g, { note: e.target.value })} />
@@ -305,6 +307,15 @@ function ClientFields({ part, path, at, onChange }: PartProps & { path: string; 
       )}
     </>
   )
+}
+
+/** Что вышло за штуку. У старых записей карго было сразу за штуку: оно остаётся, пока не впишут цену за килограмм. */
+function CargoNote({ good, onClear }: { good: FormGood; onClear: () => void }) {
+  const kg = parseMoney(good.cargoKg ?? '')
+  const weight = whole(good.weight)
+  if (kg !== null) return weight === null ? null : <p className="note">Карго за штуку примерно {formatSom(cargoPerUnit(kg, weight))}</p>
+  if (good.cargoKg?.trim() || !good.estCargo.trim()) return null
+  return <p className="note">Сейчас записано карго {good.estCargo} сом за штуку. Впишите вес и цену за килограмм, и оно пересчитается. <button type="button" className="link-btn" onClick={onClear}>Убрать карго</button></p>
 }
 
 /** Итоги сразу под формой: сверка с площадкой, себестоимость, сумма клиента. */

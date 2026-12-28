@@ -1,3 +1,4 @@
+import { cargoPerUnit, kgPrice, NEED_WEIGHT } from './cargo'
 import { goodsCosts, type Pricing } from './calc'
 import type { Data } from './db/data'
 import type { GoodInput, PartInput, PurchaseInput } from './db/purchases'
@@ -31,6 +32,9 @@ export type FormGood = {
   params: Record<string, string>
   price: string
   weight: string
+  /** Карго за килограмм. В черновиках, сохранённых раньше, его нет. */
+  cargoKg?: string
+  /** Прежнее карго за штуку, если оно записано без веса. */
   estCargo: string
   estDays: string
   url: string
@@ -63,7 +67,7 @@ export const emptyPart = (owner: FormPart['owner']): FormPart => ({
   key: newKey(), itemId: null, locked: false, bought: false, owner, client: '', qty: '1', mode: 'per_unit', value: '', withCargo: true, prepaid: '',
 })
 export const emptyGood = (owner: FormPart['owner']): FormGood => ({
-  key: newKey(), nameRu: '', nameZh: '', variant: '', params: {}, price: '', weight: '', estCargo: '', estDays: '', url: '', note: '', wish: '',
+  key: newKey(), nameRu: '', nameZh: '', variant: '', params: {}, price: '', weight: '', cargoKg: '', estCargo: '', estDays: '', url: '', note: '', wish: '',
   photoPath: null, parts: [emptyPart(owner)],
 })
 export const emptyForm = (rate: number | null, owner: FormPart['owner'], date: string): Form => ({
@@ -71,6 +75,11 @@ export const emptyForm = (rate: number | null, owner: FormPart['owner'], date: s
   rate: rate === null ? '' : formatRate(rate), tracks: '', shots: [], goods: [emptyGood(owner)],
 })
 
+/** Карго из записи: с весом показываем цену за килограмм, без веса сохраняем прежнюю сумму за штуку. */
+function cargoFields(unitTyiyn: number | null, weightG: number | null) {
+  const kg = unitTyiyn === null || weightG === null ? null : kgPrice(unitTyiyn, weightG)
+  return { weight: text(weightG), cargoKg: money(kg), estCargo: kg === null ? money(unitTyiyn) : '' }
+}
 function formPart(part: PartInput): FormPart {
   const { pricing } = part
   const value = !pricing ? '' : pricing.mode === 'percent' ? formatRate(pricing.percent) : money(pricing.mode === 'fee' ? pricing.feeTyiyn : pricing.unitPriceTyiyn)
@@ -88,7 +97,7 @@ export function formFromInput(input: Partial<PurchaseInput>): Form {
     rate: input.rate ? formatRate(input.rate) : '', tracks: (input.tracks ?? []).join(', '), shots: input.shots ?? [],
     goods: input.goods?.length ? input.goods.map((good) => ({
       key: newKey(), nameRu: good.nameRu ?? '', nameZh: good.nameZh ?? '', variant: variantOf(good.params), params: good.params,
-      price: money(good.unitPriceFen), weight: text(good.weightG), estCargo: money(good.estCargoTyiyn), estDays: text(good.estDays),
+      price: money(good.unitPriceFen), ...cargoFields(good.estCargoTyiyn, good.weightG), estDays: text(good.estDays),
       url: good.url ?? '', note: good.note ?? '', wish: good.wish ?? '', photoPath: good.photoPath, parts: good.parts.map(formPart),
     })) : empty.goods,
   }
@@ -102,7 +111,7 @@ export function formFromPlan(item: Item, data: Data, date: string): Form {
   const good = form.goods[0]
   Object.assign(good, {
     nameRu: item.name_ru ?? '', nameZh: item.name_zh ?? '', variant: variantOf(item.params), params: item.params, price: money(item.unit_price_fen),
-    weight: text(item.weight_g), estCargo: money(item.est_cargo_tyiyn), estDays: text(item.est_days), url: item.url ?? '', note: item.note ?? '',
+    ...cargoFields(item.est_cargo_tyiyn, item.weight_g), estDays: text(item.est_days), url: item.url ?? '', note: item.note ?? '',
     wish: item.wish ?? '', photoPath: item.photo_path,
   })
   good.parts[0] = {
@@ -128,7 +137,7 @@ export type ReadForm = {
 
 export const ZERO_PRICE = 'Цена должна быть больше нуля'
 export const NUMBER = 'Введите число, например 12,50'
-const whole = (value: string, max = 1_000_000) => (/^\d{1,7}$/.test(value.trim()) && Number(value) > 0 && Number(value) <= max ? Number(value) : null)
+export const whole = (value: string, max = 1_000_000) => (/^\d{1,7}$/.test(value.trim()) && Number(value) > 0 && Number(value) <= max ? Number(value) : null)
 
 /** Проверяет форму и превращает текст в числа. */
 export function readForm(form: Form): ReadForm {
@@ -149,12 +158,15 @@ export function readForm(form: Form): ReadForm {
   const goods = form.goods.map((good, g): GoodInput => {
     const at = `goods.${g}`
     if (!good.nameRu.trim() && !good.nameZh.trim()) errors[`${at}.nameRu`] = 'Введите название'
+    const weightG = optional(`${at}.weight`, good.weight, whole, 'Целое число граммов')
+    const kg = optional(`${at}.cargoKg`, good.cargoKg ?? '', parseMoney, NUMBER)
+    if (kg !== null && !good.weight.trim()) errors[`${at}.weight`] = NEED_WEIGHT
     return {
       nameRu: clean(good.nameRu), nameZh: clean(good.nameZh),
       params: good.variant.trim() === variantOf(good.params) ? good.params : good.variant.trim() ? { Вариант: good.variant.trim() } : {},
       unitPriceFen: need(`${at}.price`, parseMoney(good.price), good.price.trim() ? NUMBER : 'Введите цену') ?? 0,
-      weightG: optional(`${at}.weight`, good.weight, whole, 'Целое число граммов'),
-      estCargoTyiyn: optional(`${at}.estCargo`, good.estCargo, parseMoney, NUMBER),
+      weightG,
+      estCargoTyiyn: kg !== null && weightG !== null ? cargoPerUnit(kg, weightG) : good.cargoKg?.trim() ? null : optional(`${at}.estCargo`, good.estCargo, parseMoney, NUMBER),
       estDays: optional(`${at}.estDays`, good.estDays, (v) => whole(v, 1000), 'Целое число дней'),
       url: optional(`${at}.url`, good.url, findLink, 'Нужна ссылка, она начинается с https://'),
       note: clean(good.note), wish: clean(good.wish), photoPath: good.photoPath,

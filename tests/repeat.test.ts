@@ -61,11 +61,11 @@ test('себестоимость 200, 10 штук по 320: клиент пла�
   expect(estimate({ unitGoodsFen: 1300, estCargoTyiyn: null }, 10, 12.5, 32000).profitTyiyn).toBe(157500)
 })
 test('калькулятор: цена за штуку для желаемой прибыли', () => {
-  const base = { name: '', qty: '10', price: '12,50', domestic: '5', rate: '12,5', cargo: '37,50', mode: 'sum' as const, target: '1200' }
-  expect(quote(base).result).toEqual({ unitPriceTyiyn: 32000, unitGoodsFen: 1300, estCargoTyiyn: 3750, qty: 10, rate: 12.5, costTyiyn: 200000, totalTyiyn: 320000, profitTyiyn: 120000 })
+  const base = { name: '', qty: '10', price: '12,50', domestic: '5', rate: '12,5', weight: '100', cargoKg: '375', mode: 'sum' as const, target: '1200' }
+  expect(quote(base).result).toEqual({ unitPriceTyiyn: 32000, unitGoodsFen: 1300, estCargoTyiyn: 3750, weightG: 100, qty: 10, rate: 12.5, costTyiyn: 200000, totalTyiyn: 320000, profitTyiyn: 120000 })
   // Вверх до 10 сом: прибыль не меньше желаемой.
   expect(quote({ ...base, mode: 'percent', target: '33' }).result).toMatchObject({ unitPriceTyiyn: 27000, profitTyiyn: 70000 })
-  expect(quote({ ...base, cargo: '' }).result).toMatchObject({ estCargoTyiyn: null, costTyiyn: 162500 })
+  expect(quote({ ...base, cargoKg: '' }).result).toMatchObject({ estCargoTyiyn: null, costTyiyn: 162500 })
   expect(quote({ ...base, qty: '0', price: '', rate: 'x', target: '' })).toMatchObject({ result: null, errors: { qty: expect.any(String), price: expect.any(String), rate: expect.any(String), target: expect.any(String) } })
 })
 test('новый заказ сохраняется со всеми данными, «Купил» и правка их не теряют', async () => {
@@ -88,5 +88,5 @@ test('новый заказ сохраняется со всеми данным�
   data = await loadData()
   const item = data.items.find((one) => one.id === form.id)!
   expect(item).toMatchObject({ ...kept, qty: 11 })
-  expect(formFromPlan(item, data, '2026-12-28')).toMatchObject({ seller: 'Лавка', orderNo: '', tracks: '', goods: [{ price: '12,50', weight: '100', estCargo: '37,50', parts: [{ client: 'Нурбек', value: '320' }] }] })
+  expect(formFromPlan(item, data, '2026-12-28')).toMatchObject({ seller: 'Лавка', orderNo: '', tracks: '', goods: [{ price: '12,50', weight: '100', cargoKg: '375', estCargo: '', parts: [{ client: 'Нурбек', value: '320' }] }] })
 })

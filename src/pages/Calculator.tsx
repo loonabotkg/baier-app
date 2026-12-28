@@ -28,14 +28,14 @@ function Form({ data }: { data: Data }) {
   const field = (key: Exclude<keyof typeof form, 'mode'>) => ({
     value: form[key], autoComplete: 'off', onChange: (event: { target: { value: string } }) => change((f) => ({ ...f, [key]: event.target.value })),
     // Пустые поля не ругаем: расчёт появится, когда всё будет заполнено.
-    error: key !== 'name' && form[key].trim() ? errors[key] : undefined,
+    error: key !== 'name' && (form[key].trim() || (key === 'weight' && form.cargoKg.trim())) ? errors[key] : undefined,
   })
   function createOrder() {
     if (!result) return
     const start = {
       ...repeatForm({
         copiedFrom: null, nameRu: form.name.trim() || null, nameZh: null, params: {}, platform: null, seller: null, url: null, photoPath: null,
-        unitPriceFen: parseMoney(form.price)!, unitGoodsFen: result.unitGoodsFen, weightG: null, estCargoTyiyn: result.estCargoTyiyn, estDays: null,
+        unitPriceFen: parseMoney(form.price)!, unitGoodsFen: result.unitGoodsFen, weightG: result.weightG, estCargoTyiyn: result.estCargoTyiyn, estDays: null,
       }),
       qty: String(result.qty), price: String(result.unitPriceTyiyn / 100), rate: form.rate,
     }
@@ -54,7 +54,10 @@ function Form({ data }: { data: Data }) {
         <Field label="Доставка в Китае, ¥" inputMode="decimal" placeholder="На всё, если есть" {...field('domestic')} />
         <Field label="Курс, сом за ¥1" inputMode="decimal" {...field('rate')} />
       </div>
-      <Field label="Карго за штуку, сом" inputMode="decimal" placeholder="Если знаете" {...field('cargo')} />
+      <div className="btn-pair">
+        <Field label="Вес штуки, г" inputMode="numeric" placeholder="Если знаете" {...field('weight')} />
+        <Field label="Карго за 1 кг, сом" inputMode="decimal" placeholder="Если знаете" {...field('cargoKg')} />
+      </div>
       <div className="stack" style={{ gap: 8 }}>
         <span className="note">Сколько хотите заработать</span>
         <Tabs label="Сколько хотите заработать" segment value={form.mode} onChange={(mode) => change((f) => ({ ...f, mode, target: '' }))}
@@ -65,6 +68,7 @@ function Form({ data }: { data: Data }) {
         <>
           <MoneyCard label="Цена клиенту за штуку" tyiyn={result.unitPriceTyiyn} aside={<>Клиент платит<br /><b>{formatSom(result.totalTyiyn)}</b></>} />
           <dl className="rows">
+            {result.estCargoTyiyn !== null && <Row label="Карго за штуку">{formatSom(result.estCargoTyiyn)}</Row>}
             <Row label={`Себестоимость ${result.estCargoTyiyn === null ? 'без карго' : 'с карго'}`}>
               {formatSom(result.costTyiyn)}{result.qty > 1 && <span className="note"><br />{formatSom(Math.round(result.costTyiyn / result.qty))} за шт</span>}
             </Row>

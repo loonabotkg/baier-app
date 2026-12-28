@@ -11,7 +11,7 @@ import { deleteParcel, matchedPurchases, saveParcel, type Parcel as ParcelRow } 
 import { useData } from '../lib/db/useData'
 import { clientOf, itemName, lineOf, variantOf, type Item } from '../lib/db/views'
 import { formatSom } from '../lib/money'
-import { emptyParcel, parcelForm, readParcel, readTracks } from '../lib/parcel-form'
+import { changeCargo, emptyParcel, parcelForm, readParcel, readTracks } from '../lib/parcel-form'
 import { matches } from '../lib/text'
 import { useDraft } from '../lib/useDraft'
 
@@ -69,6 +69,7 @@ function ParcelForm({ data, parcel, orderId, reload }: Props) {
   const field = (key: keyof typeof errors) => ({
     value: form[key], onChange: (event: { target: { value: string } }) => change((f) => ({ ...f, [key]: event.target.value })), error: tried ? errors[key] : undefined,
   })
+  const cargoField = (key: 'weight' | 'cargoKg' | 'cargo') => ({ ...field(key), onChange: (event: { target: { value: string } }) => change((f) => changeCargo(f, { [key]: event.target.value })) })
   async function run(action: () => Promise<void>, message: string, next: string) {
     setBusy(true)
     setError(null)
@@ -105,9 +106,10 @@ function ParcelForm({ data, parcel, orderId, reload }: Props) {
       {restored && <div className="alert">Это незаконченная запись, она сохранилась на устройстве.{' '}<button type="button" className="link-btn" onClick={reset}>Начать заново</button></div>}
       <Field label="Трек-номера" autoComplete="off" placeholder="Можно несколько, через запятую" {...field('tracks')} />
       <div className="btn-pair">
-        <Field label="Вес посылки, кг" inputMode="decimal" autoComplete="off" {...field('weight')} />
-        <Field label="Карго, сом" inputMode="decimal" autoComplete="off" placeholder="Когда узнаете" {...field('cargo')} />
+        <Field label="Вес посылки, кг" inputMode="decimal" autoComplete="off" {...cargoField('weight')} />
+        <Field label="Карго за 1 кг, сом" inputMode="decimal" autoComplete="off" {...cargoField('cargoKg')} />
       </div>
+      <Field label="Карго всего, сом" inputMode="decimal" autoComplete="off" placeholder="Посчитается само или впишите" {...cargoField('cargo')} />
       <div className="btn-pair">
         <Field label="Отправлена" type="date" {...field('sentOn')} />
         <Field label="Прибыла" type="date" {...field('arrivedOn')} />

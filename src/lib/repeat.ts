@@ -1,10 +1,11 @@
+import { cargoPerUnit, NEED_WEIGHT } from './cargo'
 import { priceForProfit } from './crm'
 import type { Data } from './db/data'
 import type { PlanRow } from './db/purchases'
 import type { Platform } from './db/types'
 import { itemCosts, type Item, type ItemCost } from './db/views'
 import { parseMoney } from './money'
-import { NUMBER, ZERO_PRICE } from './purchase-form'
+import { NUMBER, whole, ZERO_PRICE } from './purchase-form'
 import { parseRate } from './text'
 
 export type ItemView = { item: Item; cost: ItemCost; seller: string | null; platform: Platform; rate: number }
@@ -74,25 +75,28 @@ export function readRepeat(form: RepeatForm) {
 }
 
 // Калькулятор
-export type QuoteForm = { name: string; qty: string; price: string; domestic: string; rate: string; cargo: string; mode: 'sum' | 'percent'; target: string }
-export const emptyQuote = (rate: string): QuoteForm => ({ name: '', qty: '1', price: '', domestic: '', rate, cargo: '', mode: 'sum', target: '' })
+export type QuoteForm = { name: string; qty: string; price: string; domestic: string; rate: string; weight: string; cargoKg: string; mode: 'sum' | 'percent'; target: string }
+export const emptyQuote = (rate: string): QuoteForm => ({ name: '', qty: '1', price: '', domestic: '', rate, weight: '', cargoKg: '', mode: 'sum', target: '' })
 
 export function quote(form: QuoteForm) {
-  const errors: Partial<Record<'qty' | 'price' | 'domestic' | 'rate' | 'cargo' | 'target', string>> = {}
+  const errors: Partial<Record<'qty' | 'price' | 'domestic' | 'rate' | 'weight' | 'cargoKg' | 'target', string>> = {}
   const qty = readQty(form.qty)
   const price = parseMoney(form.price)
   const domestic = form.domestic.trim() ? parseMoney(form.domestic) : 0
   const rate = parseRate(form.rate)
-  const cargo = form.cargo.trim() ? parseMoney(form.cargo) : null
+  const weightG = form.weight.trim() ? whole(form.weight) : null
+  const kg = form.cargoKg.trim() ? parseMoney(form.cargoKg) : null
   const target = parseMoney(form.target)
   if (qty === null) errors.qty = QTY
   if (!price) errors.price = !form.price.trim() ? 'Введите цену' : price === 0 ? ZERO_PRICE : NUMBER
   if (domestic === null) errors.domestic = NUMBER
   if (rate === null) errors.rate = form.rate.trim() ? 'Введите число, например 12,5' : 'Введите курс'
-  if (form.cargo.trim() && cargo === null) errors.cargo = NUMBER
+  if (form.weight.trim() && weightG === null) errors.weight = 'Целое число граммов'
+  if (form.cargoKg.trim() && kg === null) errors.cargoKg = NUMBER
+  if (form.cargoKg.trim() && !form.weight.trim()) errors.weight = NEED_WEIGHT
   if (target === null) errors.target = form.target.trim() ? NUMBER : 'Введите прибыль'
   if (Object.keys(errors).length || qty === null || !price || domestic === null || rate === null || target === null) return { errors, result: null }
-  const unit = { unitGoodsFen: price + domestic / qty, estCargoTyiyn: cargo }
+  const unit = { unitGoodsFen: price + domestic / qty, estCargoTyiyn: kg === null || weightG === null ? null : cargoPerUnit(kg, weightG) }
   const unitPriceTyiyn = priceForProfit(costOf(unit, qty, rate), qty, form.mode === 'percent' ? { percent: target / 100 } : { profitTyiyn: target })
-  return { errors, result: { unitPriceTyiyn, ...unit, qty, rate, ...estimate(unit, qty, rate, unitPriceTyiyn) } }
+  return { errors, result: { unitPriceTyiyn, ...unit, weightG, qty, rate, ...estimate(unit, qty, rate, unitPriceTyiyn) } }
 }
