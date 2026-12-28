@@ -1,0 +1,34 @@
+/* Значения из DESIGN.md. Другие цвета в коде не использовать. */
+:root {
+  --bg: #FFFFFF;
+  --ink: #1E1C26;
+  --muted: #65626E;
+  --muted-on-soft: #5C5965;
+  --accent: #FF9240;
+  --accent-text: #A84300;
+  --accent-soft: #FFE9D8;
+  --soft: #F6F5F3;
+  --line: #ECEAE6;
+  --field: #D9D6D0;
+
+  --font: 'Onest Variable', system-ui, sans-serif;
+  --text-profit: 42px;
+  --text-sum-l: 34px;
+  --text-sum-m: 26px;
+  --text-h1: 28px;
+  --text-h1-inner: 24px;
+  --text-h2: 20px;
+  --text-name: 16px;
+  --text-row: 15px;
+  --text-note: 14px;
+  --text-min: 13px;
+
+  --page-pad: 20px;
+  --gap-block: 24px;
+  --radius-card: 24px;
+  --radius-button: 18px;
+  --radius-field: 16px;
+  --radius-tab: 14px;
+  --tap: 44px;
+  --nav-height: 83px;
+}

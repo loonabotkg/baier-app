@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react'
+import { Button } from '../components/ui/Button'
+import { Field } from '../components/ui/Field'
 import { authMessage } from '../lib/auth-messages'
 import { linkError, supabase } from '../lib/supabase'
 
@@ -41,30 +43,31 @@ export function Login() {
   }
 
   return (
-    <main className="login">
+    <main className="page stack" style={{ paddingTop: '12vh' }}>
+      <img src="./icons/icon.svg" alt="" width={96} height={96} style={{ borderRadius: 'var(--radius-card)' }} />
       <h1>Байер</h1>
       {sent ? (
-        <form onSubmit={checkCode}>
-          <p>Письмо отправлено на {email.trim()}. Введите код из него или откройте ссылку в письме.</p>
-          <label htmlFor="code">Код из письма</label>
-          <input
-            id="code" value={code} onChange={(e) => setCode(e.target.value)}
+        <form className="stack" onSubmit={checkCode}>
+          <p className="muted" style={{ overflowWrap: 'anywhere' }}>
+            Письмо отправлено на {email.trim()}. Откройте ссылку из письма на этом телефоне или введите код, если он есть.
+          </p>
+          <Field
+            label="Код из письма" value={code} onChange={(e) => setCode(e.target.value)}
             inputMode="numeric" autoComplete="one-time-code" pattern="\s*[0-9]{6,10}\s*"
-            title="Только цифры из письма" required autoFocus
+            title="Только цифры из письма" required
           />
-          {error && <p role="alert">{error}</p>}
-          <button type="submit" disabled={busy}>Войти</button>
-          <button type="button" className="quiet" onClick={startOver}>Другая почта или новое письмо</button>
+          {error && <p role="alert" className="alert">{error}</p>}
+          <Button type="submit" wide disabled={busy}>Войти</Button>
+          <Button variant="secondary" wide onClick={startOver}>Новое письмо</Button>
         </form>
       ) : (
-        <form onSubmit={sendEmail}>
-          <label htmlFor="email">Почта</label>
-          <input
-            id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+        <form className="stack" onSubmit={sendEmail}>
+          <Field
+            label="Почта" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
             autoComplete="email" required
           />
-          {error && <p role="alert">{error}</p>}
-          <button type="submit" disabled={busy}>Получить письмо</button>
+          {error && <p role="alert" className="alert">{error}</p>}
+          <Button type="submit" wide disabled={busy}>Получить письмо</Button>
         </form>
       )}
     </main>

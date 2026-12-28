@@ -6,10 +6,24 @@ export function parseMoney(text: string): number | null {
   return Number.isSafeInteger(value) ? value : null
 }
 
-/** 360000 → '3 600 сом'. Тыйыны показываются, только если они есть. */
-export function formatSom(tyiyn: number): string {
-  const abs = Math.abs(tyiyn)
+function formatHundredths(value: number): string {
+  const abs = Math.abs(value)
   const whole = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+$)/g, '\u00a0')
   const rest = abs % 100
-  return `${tyiyn < 0 ? '\u2212' : ''}${whole}${rest ? `,${String(rest).padStart(2, '0')}` : ''}\u00a0сом`
+  return `${whole}${rest ? `,${String(rest).padStart(2, '0')}` : ''}`
+}
+
+/** 360000 → '3 600'. Тыйыны показываются, только если они есть. */
+export function formatAmount(tyiyn: number): string {
+  return `${tyiyn < 0 ? '\u2212' : ''}${formatHundredths(tyiyn)}`
+}
+
+/** 360000 → '3 600 сом' */
+export function formatSom(tyiyn: number): string {
+  return `${formatAmount(tyiyn)}\u00a0сом`
+}
+
+/** 1250 → '¥12,50' */
+export function formatYuan(fen: number): string {
+  return `${fen < 0 ? '\u2212' : ''}¥${formatHundredths(fen)}`
 }
