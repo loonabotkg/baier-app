@@ -100,20 +100,22 @@ export function ordersMoney(data: Data): Map<string, OrderSums> {
   }))
 }
 
+/** Расход, который идёт по своей дате: запись расхода или карго списанного товара. */
+export type LooseExpense = { on: string; tyiyn: number; expenseId?: string; itemId?: string; parcelId?: string }
 /** Всё для monthSummary. Расходы отменённых заказов идут по своей дате: выдачи у таких заказов не будет. */
-export function monthInput(data: Data): { orders: OrderSums[]; loose: { on: string; tyiyn: number }[] } {
+export function monthInput(data: Data): { orders: OrderSums[]; loose: LooseExpense[] } {
   const cancelled = new Set(data.orders.filter((order) => order.stage === 'cancelled').map((order) => order.id))
   const costs = itemCosts(data)
   return {
     orders: [...ordersMoney(data).values()],
     loose: [
-      ...data.expenses.filter((row) => row.order_id === null || cancelled.has(row.order_id)).map((row) => ({ on: row.spent_on, tyiyn: row.amount_tyiyn })),
+      ...data.expenses.filter((row): boolean => row.order_id === null || cancelled.has(row.order_id)).map((row) => ({ on: row.spent_on, tyiyn: row.amount_tyiyn, expenseId: row.id })),
       // Карго списанного товара: в самом списании его нет, поэтому второй раз оно не считается.
       ...data.items.flatMap((item) => {
         const cost = costs.get(item.id)
         const parcel = data.parcels.find((row) => row.id === item.parcel_id)
         if (!parcel || !cancelled.has(item.order_id ?? '') || cost?.state !== 'exact') return []
-        return [{ on: parcel.cargo_on ?? parcel.created_at.slice(0, 10), tyiyn: cost.cargoTyiyn ?? 0 }]
+        return [{ on: parcel.cargo_on ?? parcel.created_at.slice(0, 10), tyiyn: cost.cargoTyiyn ?? 0, itemId: item.id, parcelId: parcel.id }]
       }),
     ],
   }

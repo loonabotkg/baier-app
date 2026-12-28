@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { useId, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 
 type Extra = {
   label: string
@@ -24,4 +24,8 @@ export function Field({ label, error, doubtful, ...rest }: InputHTMLAttributes<H
 export function Area({ label, error, doubtful, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & Extra) {
   const { box, head, foot, props } = useField({ label, error, doubtful })
   return <div className={box}>{head}<textarea rows={3} {...props} {...rest} />{foot}</div>
+}
+export function Select({ label, error, doubtful, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & Extra) {
+  const { box, head, foot, props } = useField({ label, error, doubtful })
+  return <div className={box}>{head}<select {...props} {...rest} />{foot}</div>
 }

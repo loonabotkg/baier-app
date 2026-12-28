@@ -1,11 +1,9 @@
-import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { OrderLine } from '../components/OrderLine'
+import { ActiveOrders, activeOnly, OrderList } from '../components/ActiveOrders'
 import { byNeed, PlanCard } from '../components/PlanCard'
 import { Empty } from '../components/ui/Empty'
 import { Waiting } from '../components/ui/Screen'
 import { Tabs } from '../components/ui/Tabs'
-import { isActive, type Stage } from '../lib/crm'
 import type { Data } from '../lib/db/data'
 import { useFileUrls } from '../lib/db/files'
 import { orderViews } from '../lib/db/orders'
@@ -13,7 +11,6 @@ import { useData } from '../lib/db/useData'
 import { clientOf } from '../lib/db/views'
 
 type Tab = 'active' | 'plan' | 'done'
-const CHIPS: [Stage, string][] = [['advance', 'Аванс'], ['bought', 'Выкуплен'], ['transit', 'В пути'], ['ready', 'Готов'], ['given', 'Выдан, долг']]
 
 export function Orders() {
   const { data, failed, reload } = useData()
@@ -31,16 +28,12 @@ export function Orders() {
 }
 
 function Lists({ data, tab, setTab }: { data: Data; tab: Tab; setTab: (tab: Tab) => void }) {
-  const [stage, setStage] = useState<Stage | 'all'>('all')
   const views = orderViews(data)
-  const active = views.filter((view) => isActive({ stage: view.order.stage, debtTyiyn: view.debtTyiyn }))
+  const active = activeOnly(views)
   const planned = views.filter((view) => view.order.stage === 'planned').flatMap((view) => view.items).sort(byNeed)
   const done = views.filter((view) => view.order.stage !== 'planned' && !active.includes(view))
-  const chips = CHIPS.map(([id, label]) => ({ id, label, count: active.filter((view) => view.order.stage === id).length })).filter((chip) => chip.count > 0)
-  // Последний заказ этапа ушёл дальше: показываем все.
-  const chosen = chips.some((chip) => chip.id === stage) ? stage : 'all'
-  const list = tab === 'done' ? done : active.filter((view) => chosen === 'all' || view.order.stage === chosen)
-  const urlOf = useFileUrls([...list.map((view) => view.items[0]?.photo_path ?? null), ...planned.map((item) => item.photo_path)])
+  const list = tab === 'done' ? done : active
+  const urlOf = useFileUrls(planned.map((item) => item.photo_path))
   return (
     <>
       <Tabs label="Раздел" segment value={tab} onChange={setTab}
@@ -56,10 +49,9 @@ function Lists({ data, tab, setTab }: { data: Data; tab: Tab; setTab: (tab: Tab)
         </>
       ) : (
         <>
-          {tab === 'active' && chips.length > 1 && <div className="wrap-tabs"><Tabs label="Этап" value={chosen} onChange={setStage} items={[{ id: 'all', label: 'Все' }, ...chips]} /></div>}
           {list.length === 0 && (tab === 'done' ? <Empty text="Здесь будут выданные и оплаченные заказы." />
             : <Empty text="Заказов в работе нет."><Link className="btn primary" to="/add">Добавить заказ</Link></Empty>)}
-          <div>{list.map((view) => <OrderLine key={view.order.id} view={view} photo={urlOf(view.items[0]?.photo_path ?? null)} />)}</div>
+          {tab === 'done' ? <OrderList views={done} /> : <ActiveOrders views={active} />}
         </>
       )}
     </>

@@ -110,4 +110,6 @@ export async function logIn(page: Page) {
   await page.getByLabel('Код из письма').fill('123456')
   await page.getByRole('button', { name: 'Войти', exact: true }).click()
   await expect(page.getByRole('navigation')).toBeVisible()
+  // «Главная» сразу читает данные, а первый запуск временной базы под нагрузкой бывает долгим.
+  await expect(page.locator('.month-profit')).toBeVisible({ timeout: 20_000 })
 }

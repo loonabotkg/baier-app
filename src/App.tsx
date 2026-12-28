@@ -1,18 +1,20 @@
 import type { Session } from '@supabase/supabase-js'
 import { useEffect, useState } from 'react'
-import { HashRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router'
+import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { BottomNav } from './components/ui/BottomNav'
-import { Empty } from './components/ui/Empty'
 import { supabase } from './lib/supabase'
 import { forgetLinks } from './lib/db/files'
 import { forgetData } from './lib/db/useData'
 import { Add, EditPurchase } from './pages/Add'
 import { Client } from './pages/Client'
 import { Clients } from './pages/Clients'
+import { Expense } from './pages/Expense'
 import { Gallery } from './pages/Gallery'
+import { Home } from './pages/Home'
 import { Item } from './pages/Item'
 import { Login } from './pages/Login'
 import { Mine } from './pages/Mine'
+import { Expenses, MonthOrders } from './pages/Month'
 import { Order } from './pages/Order'
 import { Orders } from './pages/Orders'
 import { Parcel } from './pages/Parcel'
@@ -27,19 +29,16 @@ function Layout({ email }: { email: string }) {
     void window.scrollTo(0, 0)
   }, [pathname])
   // На вложенных экранах меню скрыто, назад ведёт стрелка.
-  const nested = /^\/(add|purchase|item|plan|order|parcel)(\/|$)/.test(pathname)
+  const nested = /^\/(add|purchase|item|plan|order|parcel|expense)(\/|$)/.test(pathname)
   return (
     <>
       <div className={nested ? undefined : 'with-nav'}>
         <Routes>
-          <Route path="/home" element={
-            <main className="page">
-              <h1>Главная</h1>
-              <Empty text="Здесь появится прибыль месяца и активные заказы.">
-                <Link className="btn secondary" to="/settings">Настройки</Link>
-              </Empty>
-            </main>
-          } />
+          <Route path="/home" element={<Home />} />
+          <Route path="/month" element={<MonthOrders />} />
+          <Route path="/expenses" element={<Expenses />} />
+          <Route path="/expense/new" element={<Expense />} />
+          <Route path="/expense/:id" element={<Expense />} />
           <Route path="/clients" element={<Clients />} />
           <Route path="/client/:id" element={<Client />} />
           <Route path="/parcels" element={<Parcels />} />
@@ -58,7 +57,7 @@ function Layout({ email }: { email: string }) {
           <Route path="*" element={<Navigate to="/home" replace />} />
         </Routes>
       </div>
-      {!nested && <BottomNav active={pathname === '/gallery' ? '/home' : pathname.startsWith('/client/') ? '/clients' : pathname === '/parcels' ? '/orders' : pathname} />}
+      {!nested && <BottomNav active={['/gallery', '/month', '/expenses', '/settings'].includes(pathname) ? '/home' : pathname.startsWith('/client/') ? '/clients' : pathname === '/parcels' ? '/orders' : pathname} />}
     </>
   )
 }

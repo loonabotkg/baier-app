@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import type { monthSummary } from '../../lib/crm'
 import { formatAmount, formatSom } from '../../lib/money'
 
@@ -19,21 +20,28 @@ export function MoneyCard({ label, tyiyn, soft, small, aside }: Props) {
 }
 
 /** Прибыль месяца с полосой: товар и карго, расходы, прибыль. */
-export function ProfitCard({ revenue, goodsAndCargo, expenses, profit, approx, refined }: ReturnType<typeof monthSummary>) {
+export function ProfitCard({ revenue, goodsAndCargo, expenses, profit, approx, refined, links }: ReturnType<typeof monthSummary> & { links?: { revenue: string; expenses: string } }) {
   const parts = [['goods', goodsAndCargo], ['expenses', expenses], ['profit', profit]] as const
   const label = `${profit < 0 ? 'Убыток' : 'Прибыль'}${approx ? ' примерно' : refined ? ', уточнено' : ''}`
   return (
     <section className="money month-profit">
       <div className="label">{label}</div>
       <div className="sum">{formatSom(Math.abs(profit))}</div>
-      <div className="bar" aria-hidden="true">
-        {parts.map(([name, value]) => value > 0 && <i key={name} className={name} style={{ flex: `${value} 1 0` }} />)}
+      {parts.some(([, value]) => value > 0) && (
+        <div className="bar" aria-hidden="true">
+          {parts.map(([name, value]) => value > 0 && <i key={name} className={name} style={{ flex: `${value} 1 0` }} />)}
+        </div>
+      )}
+      <div className="parts">
+        <Part label="Выручка" tyiyn={revenue} to={links?.revenue} />
+        <Part label="Товар и карго" tyiyn={goodsAndCargo} />
+        <Part label="Расходы" tyiyn={expenses} to={links?.expenses} />
       </div>
-      <dl className="parts">
-        <div><dt>Выручка</dt><dd>{formatAmount(revenue)}</dd></div>
-        <div><dt>Товар и карго</dt><dd>{formatAmount(goodsAndCargo)}</dd></div>
-        <div><dt>Расходы</dt><dd>{formatAmount(expenses)}</dd></div>
-      </dl>
     </section>
   )
+}
+
+function Part({ label, tyiyn, to }: { label: string; tyiyn: number; to?: string }) {
+  const body = <><span className="name">{label}</span> <b>{formatAmount(tyiyn)}</b></>
+  return to ? <Link to={to}>{body}</Link> : <div>{body}</div>
 }

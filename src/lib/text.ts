@@ -34,3 +34,10 @@ export function matches(query: string, fields: (string | null)[]): boolean {
   const text = normal(fields.filter(Boolean).join('\n'))
   return normal(query).split(/\s+/).every((word) => text.includes(word))
 }
+
+/** '2026-12' → 'Декабрь', для другого года 'Декабрь 2025'. */
+export function monthTitle(month: string): string {
+  const [year, number] = month.split('-').map(Number)
+  const name = new Intl.DateTimeFormat('ru', { month: 'long' }).format(new Date(year, number - 1, 1))
+  return `${name[0].toUpperCase()}${name.slice(1)}${year === new Date().getFullYear() ? '' : ` ${year}`}`
+}

@@ -9,6 +9,7 @@ import { Row } from '../components/ui/Row'
 import { Screen, Waiting } from '../components/ui/Screen'
 import { StageBar } from '../components/ui/StageBar'
 import type { Data } from '../lib/db/data'
+import { CATEGORIES } from '../lib/db/expenses'
 import { useFileUrls } from '../lib/db/files'
 import { orderView, type OrderView, type Payment } from '../lib/db/orders'
 import { useData } from '../lib/db/useData'
@@ -35,6 +36,7 @@ function Details({ data, view, reload }: { data: Data; view: OrderView; reload: 
   const { order, client, items, money, parcels, payments, debtTyiyn, profit } = view
   const urlOf = useFileUrls(items.map((item) => item.photo_path))
   const cancelled = order.stage === 'cancelled'
+  const spent = cancelled ? [] : data.expenses.filter((row) => row.order_id === order.id)
   const wished = items.filter((item) => item.purchase_id === null)
   const purchaseIds = [...new Set(items.flatMap((item) => item.purchase_id ?? []))]
   const qty = items.reduce((sum, item) => sum + item.qty, 0)
@@ -71,6 +73,11 @@ function Details({ data, view, reload }: { data: Data; view: OrderView; reload: 
           {money.expensesTyiyn > 0 && <Row label="Расходы">{formatSom(-money.expensesTyiyn)}</Row>}
         </dl>
       )}
+      {spent.length > 0 && (
+        <div>
+          {spent.map((row) => <Link key={row.id} className="row pay" to={`/expense/${row.id}`}><span>{CATEGORIES[row.category]}<span className="note"><br />{formatDate(row.spent_on)}</span></span><b>{formatSom(row.amount_tyiyn)}</b></Link>)}
+        </div>
+      )}
       {cancelled && money.expensesTyiyn > 0 && <dl className="rows"><Row label="Списано в убыток">{formatSom(money.expensesTyiyn + (money.cargoTyiyn ?? 0))}</Row></dl>}
 
       <section>
@@ -94,6 +101,7 @@ function Details({ data, view, reload }: { data: Data; view: OrderView; reload: 
         {!cancelled && wished.map((item) => <Link key={item.id} className="link-btn" to={`/plan/${item.id}`}>Изменить{wished.length > 1 && `: ${itemName(item)}`}</Link>)}
         {!cancelled && purchaseIds.map((id, i) => <Link key={id} className="link-btn" to={`/purchase/${id}`}>Изменить{purchaseIds.length > 1 && ` покупку ${i + 1}`}</Link>)}
         {!cancelled && items.some((item) => item.purchase_id !== null && item.parcel_id === null) && <Link className="link-btn" to={`/parcel/new?order=${order.id}`}>Добавить посылку</Link>}
+        {!cancelled && order.stage !== 'planned' && <Link className="link-btn" to={`/expense/new?order=${order.id}`}>Записать расход</Link>}
         <Link className="link-btn" to={`/client/${client.id}`}>Карточка клиента</Link>
         {money.paidTyiyn > 0 && <button type="button" className="link-btn" onClick={() => setOpen('refund')}>Записать возврат</button>}
         {!cancelled && <button type="button" className="link-btn" onClick={() => setOpen('cancel')}>Отменить заказ</button>}
