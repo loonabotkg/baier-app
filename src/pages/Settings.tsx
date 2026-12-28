@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Backup } from '../components/Backup'
 import { Button } from '../components/ui/Button'
 import { Field } from '../components/ui/Field'
 import { Waiting } from '../components/ui/Screen'
@@ -86,6 +87,8 @@ export function Settings({ email }: { email: string }) {
       <h1>Настройки</h1>
       <h2>Курс и сроки</h2>
       {data ? <WorkForm settings={data.settings} reload={reload} /> : <Waiting failed={failed} onRetry={() => void reload()} />}
+      <h2>Резервная копия</h2>
+      <Backup />
       <h2>Пароль для входа</h2>
       <PasswordForm email={email} />
       <Button variant="secondary" wide onClick={() => void supabase.auth.signOut({ scope: 'local' })}>Выйти</Button>

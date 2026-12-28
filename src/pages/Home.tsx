@@ -1,10 +1,13 @@
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { ActiveOrders, activeOnly } from '../components/ActiveOrders'
+import { Backup } from '../components/Backup'
 import { MonthPicker } from '../components/MonthPicker'
 import { Empty } from '../components/ui/Empty'
 import { Icon } from '../components/ui/Icon'
 import { ProfitCard } from '../components/ui/MoneyCard'
 import { Waiting } from '../components/ui/Screen'
+import { backupDue, lastBackup } from '../lib/backup'
 import type { Data } from '../lib/db/data'
 import { orderViews } from '../lib/db/orders'
 import { monthsOf, monthView } from '../lib/db/summary'
@@ -40,6 +43,8 @@ export function Home() {
 function Summary({ data, month }: { data: Data; month: string }) {
   const { summary, orders } = monthView(data, month)
   const active = activeOnly(orderViews(data))
+  // Решаем один раз при открытии: после скачивания на месте карточки остаётся подтверждение.
+  const [due] = useState(() => backupDue(data, lastBackup(), today()))
   const everGiven = data.orders.some((order) => order.stage === 'given')
   return (
     <>
@@ -50,6 +55,7 @@ function Summary({ data, month }: { data: Data; month: string }) {
         <Link className="btn secondary" to="/calculator">Посчитать цену</Link>
         <Link className="btn secondary" to="/expense/new">Записать расход</Link>
       </div>
+      {due && <Backup reminder />}
       <div className="top"><h2>Активные заказы</h2>{active.length > 0 && <b style={{ color: 'var(--accent-text)' }}>{active.length}</b>}</div>
       {active.length > 0 ? <ActiveOrders views={active} /> : <Empty text="Заказов в работе нет."><Link className="btn primary" to="/add">Добавить заказ</Link></Empty>}
     </>
