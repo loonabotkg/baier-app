@@ -10,10 +10,10 @@ import { OrderRow, Row } from '../components/ui/Row'
 import { StageBar } from '../components/ui/StageBar'
 import { Tabs } from '../components/ui/Tabs'
 import { formatAmount, formatSom, formatYuan } from '../lib/money'
-import backpack from './samples/backpack.svg'
-import bunny from './samples/bunny.svg'
-import mug from './samples/mug.svg'
-import plaid from './samples/plaid.svg'
+import backpack from './gallery-pics/backpack.svg'
+import bunny from './gallery-pics/bunny.svg'
+import mug from './gallery-pics/mug.svg'
+import plaid from './gallery-pics/plaid.svg'
 
 // Витрина: все данные придуманы.
 const orders = [
