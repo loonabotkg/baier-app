@@ -7,10 +7,13 @@ import { supabase } from './lib/supabase'
 import { forgetLinks } from './lib/db/files'
 import { forgetData } from './lib/db/useData'
 import { Add, EditPurchase } from './pages/Add'
+import { Client } from './pages/Client'
+import { Clients } from './pages/Clients'
 import { Gallery } from './pages/Gallery'
 import { Item } from './pages/Item'
 import { Login } from './pages/Login'
 import { Mine } from './pages/Mine'
+import { Order } from './pages/Order'
 import { Orders } from './pages/Orders'
 import { Plan } from './pages/Plan'
 import { Settings } from './pages/Settings'
@@ -22,7 +25,7 @@ function Layout({ email }: { email: string }) {
     void window.scrollTo(0, 0)
   }, [pathname])
   // На вложенных экранах меню скрыто, назад ведёт стрелка.
-  const nested = /^\/(add|purchase|item|plan)(\/|$)/.test(pathname)
+  const nested = /^\/(add|purchase|item|plan|order)(\/|$)/.test(pathname)
   return (
     <>
       <div className={nested ? undefined : 'with-nav'}>
@@ -35,7 +38,9 @@ function Layout({ email }: { email: string }) {
               </Empty>
             </main>
           } />
-          <Route path="/clients" element={<main className="page"><h1>Клиенты</h1><Empty text="Здесь появятся клиенты и их долги." /></main>} />
+          <Route path="/clients" element={<Clients />} />
+          <Route path="/client/:id" element={<Client />} />
+          <Route path="/order/:id" element={<Order />} />
           <Route path="/orders" element={<Orders />} />
           <Route path="/add" element={<Add />} />
           <Route path="/purchase/:id" element={<EditPurchase />} />
@@ -48,7 +53,7 @@ function Layout({ email }: { email: string }) {
           <Route path="*" element={<Navigate to="/home" replace />} />
         </Routes>
       </div>
-      {!nested && <BottomNav active={pathname === '/gallery' ? '/home' : pathname} />}
+      {!nested && <BottomNav active={pathname === '/gallery' ? '/home' : pathname.startsWith('/client/') ? '/clients' : pathname} />}
     </>
   )
 }

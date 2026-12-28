@@ -68,9 +68,9 @@ function Details({ data, item, reload }: { data: Data; item: ItemRow; reload: ()
         </div>
       </div>
 
+      {order && client && <Link className="link-btn" to={`/order/${order.id}`}>Заказ: {client.name}</Link>}
       {order && client && (
         <dl className="rows">
-          <Row label="Клиент">{client.name}</Row>
           <Row label="Этап">{STAGES[order.stage]}</Row>
           {pricing && <Row label="Цена клиенту">{pricingText(pricing)}</Row>}
           {pricing && <Row label={`Клиент платит${cost.state === 'exact' ? '' : ' примерно'}`}>{formatSom(orderTotal(pricing, item.qty, cost).totalTyiyn)}</Row>}

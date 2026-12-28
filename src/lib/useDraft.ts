@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 
 /** Черновик формы хранится на телефоне, пока его не сохранят или не очистят. */
-export function useDraft<T>(key: string, initial: () => T) {
+export function useDraft<T extends object>(key: string, initial: () => T) {
   const [state, setState] = useState<{ value: T; restored: boolean; dirty: boolean }>(() => {
     try {
       const saved = localStorage.getItem(`draft:${key}`)
-      if (saved) return { value: JSON.parse(saved) as T, restored: true, dirty: true }
+      if (saved) return { value: { ...initial(), ...JSON.parse(saved) } as T, restored: true, dirty: true }
     } catch { /* повреждённый черновик пропускаем */ }
     return { value: initial(), restored: false, dirty: false }
   })

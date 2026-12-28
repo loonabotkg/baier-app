@@ -99,8 +99,10 @@ export function PurchaseForm({ data, reload, draftKey, initial, start, doubtful 
     forget()
     void removeFiles(savedShots.filter((shot) => !form.shots.includes(shot)))
     const fresh = await reload()
-    const item = fresh?.items.find((row) => row.purchase_id === id)
-    void navigate(item ? `/item/${item.id}` : '/mine', { replace: true })
+    const items = fresh?.items.filter((row) => row.purchase_id === id) ?? []
+    // Вся покупка для одного заказа: открываем его. Иначе карточку товара.
+    const orderId = items.length && items.every((row) => row.order_id === items[0].order_id) ? items[0].order_id : null
+    void navigate(orderId ? `/order/${orderId}` : items.length ? `/item/${items[0].id}` : '/mine', { replace: true })
   }
   async function run(action: () => Promise<void>) {
     setBusy(true)

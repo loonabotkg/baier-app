@@ -11,7 +11,7 @@ export const byNeed = (a: Item, b: Item) => (a.needed_by ?? '9').localeCompare(b
 export function PlanCard({ item, photo, client }: { item: Item; photo?: string; client?: string }) {
   return (
     <article className="card">
-      <Link className="head link-btn" style={{ color: 'inherit', fontWeight: 'inherit' }} to={`/plan/${item.id}`}>
+      <Link className="head link-btn" style={{ color: 'inherit', fontWeight: 'inherit' }} to={item.order_id ? `/order/${item.order_id}` : `/plan/${item.id}`}>
         {photo && <ProductPic src={photo} name={itemName(item)} size={68} />}
         <div>
           {client && <p className="note">{client}</p>}

@@ -57,6 +57,9 @@ describe('доступ', () => {
     await rejects(() => db.query("select public.save_plan('{}')"), /permission denied/)
     await rejects(() => db.query('select public.delete_purchase(gen_random_uuid())'), /permission denied/)
     await rejects(() => db.query('select public.delete_plan(gen_random_uuid())'), /permission denied/)
+    await rejects(() => db.query("select public.add_payment('{}')"), /permission denied/)
+    await rejects(() => db.query("select public.set_stage(gen_random_uuid(), 'given', '2026-12-28')"), /permission denied/)
+    await rejects(() => db.query("select public.cancel_order(gen_random_uuid(), 'own', 0)"), /permission denied/)
   })
   test('чужой вошедший пользователь ничего не видит и не пишет', async () => {
     await add('clients', { name: 'Айгуль' })

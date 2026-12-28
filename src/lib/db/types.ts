@@ -122,6 +122,9 @@ export type Database = {
       save_purchase: { Args: { p: object; p_id: string | null }; Returns: string }
       save_plan: { Args: { p: object; p_id: string | null }; Returns: string }
       delete_plan: { Args: { p_id: string }; Returns: undefined }
+      add_payment: { Args: { p: object }; Returns: string }
+      set_stage: { Args: { p_id: string; p_stage: Stage; p_given_on: string | null }; Returns: undefined }
+      cancel_order: { Args: { p_id: string; p_items: 'own' | 'write_off' | null; p_cost_tyiyn: number }; Returns: undefined }
       delete_purchase: { Args: { p_id: string }; Returns: undefined }
     }
   }

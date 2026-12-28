@@ -68,8 +68,9 @@ export function pricingOf(item: Pick<Item, 'pricing_mode' | 'pricing_value' | 'p
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
 
+export type OrderSums = OrderMoney & { givenOn: string | null; paidTyiyn: number }
 /** Деньги каждого заказа. Своих вещей здесь нет, поэтому на прибыль они не влияют. */
-export function ordersMoney(data: Data): Map<string, OrderMoney & { givenOn: string | null; paidTyiyn: number }> {
+export function ordersMoney(data: Data): Map<string, OrderSums> {
   const costs = itemCosts(data)
   return new Map(data.orders.map((order) => {
     const lines = data.items.filter((item) => item.order_id === order.id).map((item) => {
@@ -78,14 +79,26 @@ export function ordersMoney(data: Data): Map<string, OrderMoney & { givenOn: str
       return { ...cost, total: pricing ? orderTotal(pricing, item.qty, cost).totalTyiyn : 0 }
     })
     const cargo = sum(lines.map((l) => l.cargoTyiyn ?? 0))
+    const expensesTyiyn = sum(data.expenses.filter((e) => e.order_id === order.id).map((e) => e.amount_tyiyn))
+    const paidTyiyn = sum(data.payments.filter((p) => p.order_id === order.id).map((p) => (p.kind === 'refund' ? -p.amount_tyiyn : p.amount_tyiyn)))
+    // За отменённый заказ клиент не должен, а списанный товар уже стоит в расходах.
+    if (order.stage === 'cancelled') return [order.id, { givenOn: null, totalTyiyn: 0, goodsTyiyn: 0, cargoTyiyn: 0, estCargoTyiyn: 0, expensesTyiyn, paidTyiyn }]
     return [order.id, {
       givenOn: order.given_on,
       totalTyiyn: sum(lines.map((l) => l.total)),
       goodsTyiyn: sum(lines.map((l) => l.goodsTyiyn)),
       cargoTyiyn: lines.length && lines.every((l) => l.state === 'exact') ? cargo : null,
       estCargoTyiyn: lines.length && lines.every((l) => l.state !== 'no_cargo') ? cargo : null,
-      expensesTyiyn: sum(data.expenses.filter((e) => e.order_id === order.id).map((e) => e.amount_tyiyn)),
-      paidTyiyn: sum(data.payments.filter((p) => p.order_id === order.id).map((p) => (p.kind === 'refund' ? -p.amount_tyiyn : p.amount_tyiyn))),
+      expensesTyiyn, paidTyiyn,
     }]
   }))
+}
+
+/** Всё для monthSummary. Расходы отменённых заказов идут по своей дате: выдачи у таких заказов не будет. */
+export function monthInput(data: Data): { orders: OrderSums[]; loose: { on: string; tyiyn: number }[] } {
+  const cancelled = new Set(data.orders.filter((order) => order.stage === 'cancelled').map((order) => order.id))
+  return {
+    orders: [...ordersMoney(data).values()],
+    loose: data.expenses.filter((row) => row.order_id === null || cancelled.has(row.order_id)).map((row) => ({ on: row.spent_on, tyiyn: row.amount_tyiyn })),
+  }
 }

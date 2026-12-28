@@ -2,7 +2,7 @@ import { goodsCosts, type Pricing } from './calc'
 import type { Data } from './db/data'
 import type { GoodInput, PartInput, PurchaseInput } from './db/purchases'
 import type { Platform } from './db/types'
-import { clientOf, variantOf, type Item } from './db/views'
+import { clientOf, pricingOf, variantOf, type Item } from './db/views'
 import { parseMoney } from './money'
 import { findLink, formatRate, parseRate } from './text'
 
@@ -105,7 +105,11 @@ export function formFromPlan(item: Item, data: Data, date: string): Form {
     weight: text(item.weight_g), estCargo: money(item.est_cargo_tyiyn), estDays: text(item.est_days), url: item.url ?? '', note: item.note ?? '',
     wish: item.wish ?? '', photoPath: item.photo_path,
   })
-  Object.assign(good.parts[0], { itemId: item.id, qty: String(item.qty), client: client ?? '', locked: client !== null })
+  good.parts[0] = {
+    ...formPart({ itemId: item.id, qty: item.qty, client, pricing: pricingOf(item), prepaidTyiyn: 0 }),
+    // Аванс уже внесён: второй раз не спрашиваем.
+    bought: data.payments.some((row) => row.order_id === item.order_id),
+  }
   return form
 }
 
@@ -122,6 +126,7 @@ export type ReadForm = {
   costs: Record<string, number> | null
 }
 
+export const ZERO_PRICE = 'Цена должна быть больше нуля'
 export const NUMBER = 'Введите число, например 12,50'
 const whole = (value: string, max = 1_000_000) => (/^\d{1,7}$/.test(value.trim()) && Number(value) > 0 && Number(value) <= max ? Number(value) : null)
 
@@ -187,6 +192,10 @@ function readPricing(part: FormPart, fail: (message: string) => void): Pricing |
   const value = parseMoney(part.value)
   if (value === null) {
     fail(part.value.trim() ? NUMBER : part.mode === 'percent' ? 'Введите процент' : part.mode === 'fee' ? 'Введите сумму' : 'Введите цену')
+    return null
+  }
+  if (part.mode === 'per_unit' && value === 0) {
+    fail(ZERO_PRICE)
     return null
   }
   if (part.mode === 'percent') return { mode: 'percent', percent: value / 100, withCargo: part.withCargo }
