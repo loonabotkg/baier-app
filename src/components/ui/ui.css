@@ -208,10 +208,11 @@ a.row > b { flex: none; font-weight: 600; }
 
 .icons { display: flex; align-items: center; gap: 12px; }
 
-/* Второстепенные действия заказа */
+/* Действия заказа */
 .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .actions > * {
   display: grid; justify-items: center; align-content: start; gap: 6px; min-width: 0; min-height: 84px; padding: 14px 6px 10px; border: 0;
   background: var(--soft); border-radius: var(--radius-field); color: var(--accent-text); text-decoration: none; text-align: center;
 }
 .actions span { max-width: 100%; font-size: var(--text-note); line-height: 1.25; color: var(--ink); overflow-wrap: anywhere; }
+.actions .primary { background: var(--accent); color: var(--ink); }

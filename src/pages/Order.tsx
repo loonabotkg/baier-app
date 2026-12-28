@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router'
 import { MessageDialog } from '../components/MessageDialog'
 import { CancelDialog, DeletePaymentDialog, PaymentDialog, StageDialog } from '../components/OrderDialogs'
 import { Action } from '../components/ui/Action'
-import { Button } from '../components/ui/Button'
 import { Empty } from '../components/ui/Empty'
 import { MoneyCard } from '../components/ui/MoneyCard'
 import { ProductPic } from '../components/ui/ProductPic'
@@ -95,14 +94,10 @@ function Details({ data, view, reload }: { data: Data; view: OrderView; reload: 
       </section>
 
       {wished.map((item) => !cancelled && <Link key={item.id} className="btn primary" to={`/add?from=${item.id}`}>Купил{wished.length > 1 && `: ${itemName(item)}`}</Link>)}
-      {!cancelled && (
-        <div className="btn-pair">
-          <Button variant="secondary" onClick={() => setOpen('stage')}>Этап</Button>
-          <Button variant={wished.length ? 'secondary' : 'primary'} onClick={() => setOpen('payment')}>Внести оплату</Button>
-        </div>
-      )}
-      {kinds.length > 0 && <Button variant="secondary" wide onClick={() => setOpen('message')}>Написать клиенту</Button>}
-      <nav className="actions" aria-label="Другие действия">
+      <nav className="actions" aria-label="Действия">
+        {!cancelled && <Action icon="flag" label="Этап" onClick={() => setOpen('stage')} />}
+        {!cancelled && <Action icon="payment" label="Внести оплату" primary={wished.length === 0} onClick={() => setOpen('payment')} />}
+        {kinds.length > 0 && <Action icon="message" label="Написать клиенту" onClick={() => setOpen('message')} />}
         {!cancelled && wished.map((item) => <Action key={item.id} icon="pencil" label={`Изменить${wished.length > 1 ? `: ${itemName(item)}` : ''}`} to={`/plan/${item.id}`} />)}
         {!cancelled && purchaseIds.map((id, i) => <Action key={id} icon="pencil" label={`Изменить${purchaseIds.length > 1 ? ` покупку ${i + 1}` : ''}`} to={`/purchase/${id}`} />)}
         {!cancelled && items.some((item) => item.purchase_id !== null && item.parcel_id === null) && <Action icon="truck" label="Добавить посылку" to={`/parcel/new?order=${order.id}`} />}
