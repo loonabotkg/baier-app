@@ -65,7 +65,7 @@ function Lists({ data, tab, query, setQuery, setTab }: ListsProps) {
   )
 }
 
-function BoughtCard({ item, cost, photo }: { item: Item; cost?: ItemCost; photo?: string }) {
+export function BoughtCard({ item, cost, photo }: { item: Item; cost?: ItemCost; photo?: string }) {
   return (
     <article className="card">
       <Link className="open" to={`/item/${item.id}`}>

@@ -6,6 +6,8 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:4173',
     channel: 'chrome', // уже установленный Chrome, отдельный браузер не скачивается
+    // Сразу после запуска Chrome иногда переставал рисовать кадры, и первые проверки застывали. Без видеокарты рисует процессор.
+    launchOptions: { args: ['--disable-gpu'] },
     viewport: { width: 360, height: 740 },
     locale: 'ru-RU',
   },

@@ -6,7 +6,7 @@ import { Empty } from '../components/ui/Empty'
 import { ClientRow } from '../components/ui/Row'
 import { Waiting } from '../components/ui/Screen'
 import type { Data } from '../lib/db/data'
-import { clientViews } from '../lib/db/orders'
+import { clientViews, type ClientView } from '../lib/db/orders'
 import { useData } from '../lib/db/useData'
 import { matches, plural } from '../lib/text'
 
@@ -34,14 +34,14 @@ function List({ data, reload }: { data: Data; reload: () => Promise<unknown> }) 
         : <Button variant="secondary" onClick={() => setAdding(true)}>Добавить клиента</Button>}
       {views.length > 0 && shown.length === 0 && <Empty text="Никого не нашлось." />}
       <div>
-        {shown.map(({ client, orders, planned, debtTyiyn }) => (
-          <ClientRow
-            key={client.id} to={`/client/${client.id}`} name={client.name} debtTyiyn={debtTyiyn}
-            about={[orders.length && `${orders.length} ${plural(orders.length, 'заказ', 'заказа', 'заказов')}`, planned.length && `${planned.length} ${plural(planned.length, 'пожелание', 'пожелания', 'пожеланий')}`].filter(Boolean).join(', ') || 'Заказов пока нет'}
-          />
-        ))}
+        {shown.map((view) => <ClientLine key={view.client.id} view={view} />)}
       </div>
       {adding && <ClientDialog clients={data.clients} reload={reload} onClose={() => setAdding(false)} onSaved={(id) => void navigate(`/client/${id}`)} />}
     </>
   )
+}
+
+export function ClientLine({ view: { client, orders, planned, debtTyiyn } }: { view: ClientView }) {
+  const about = [orders.length && `${orders.length} ${plural(orders.length, 'заказ', 'заказа', 'заказов')}`, planned.length && `${planned.length} ${plural(planned.length, 'пожелание', 'пожелания', 'пожеланий')}`]
+  return <ClientRow to={`/client/${client.id}`} name={client.name} debtTyiyn={debtTyiyn} about={about.filter(Boolean).join(', ') || 'Заказов пока нет'} />
 }

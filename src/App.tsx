@@ -22,6 +22,7 @@ import { Parcel } from './pages/Parcel'
 import { Parcels } from './pages/Parcels'
 import { Plan } from './pages/Plan'
 import { Repeat } from './pages/Repeat'
+import { Search } from './pages/Search'
 import { Settings } from './pages/Settings'
 
 function Layout({ email }: { email: string }) {
@@ -31,7 +32,7 @@ function Layout({ email }: { email: string }) {
     void window.scrollTo(0, 0)
   }, [pathname])
   // На вложенных экранах меню скрыто, назад ведёт стрелка.
-  const nested = /^\/(add|purchase|item|plan|order|parcel|expense|repeat|calculator)(\/|$)/.test(pathname)
+  const nested = /^\/(add|purchase|item|plan|order|parcel|expense|repeat|calculator|search)(\/|$)/.test(pathname)
   return (
     <>
       <div className={nested ? undefined : 'with-nav'}>
@@ -56,6 +57,7 @@ function Layout({ email }: { email: string }) {
           <Route path="/item/:id" element={<Item />} />
           <Route path="/plan/new" element={<Plan />} />
           <Route path="/plan/:id" element={<Plan />} />
+          <Route path="/search" element={<Search />} />
           <Route path="/settings" element={<Settings email={email} />} />
           <Route path="/gallery" element={<Gallery />} />
           <Route path="*" element={<Navigate to="/home" replace />} />

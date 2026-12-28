@@ -2,6 +2,7 @@ import { Link, useSearchParams } from 'react-router'
 import { ActiveOrders, activeOnly, OrderList } from '../components/ActiveOrders'
 import { byNeed, PlanCard } from '../components/PlanCard'
 import { Empty } from '../components/ui/Empty'
+import { Icon } from '../components/ui/Icon'
 import { Waiting } from '../components/ui/Screen'
 import { Tabs } from '../components/ui/Tabs'
 import type { Data } from '../lib/db/data'
@@ -19,7 +20,13 @@ export function Orders() {
   const way = data?.parcels.filter((row) => row.arrived_on === null).length ?? 0
   return (
     <main className="page wide stack">
-      <header className="top"><h1>Заказы</h1><Link className="link-btn" to="/parcels">Посылки{way > 0 && ` ${way}`}</Link></header>
+      <header className="top">
+        <h1>Заказы</h1>
+        <div className="icons">
+          <Link className="link-btn" to="/parcels">Посылки{way > 0 && ` ${way}`}</Link>
+          <Link className="icon-btn" to="/search" aria-label="Поиск"><Icon name="search" size={20} /></Link>
+        </div>
+      </header>
       {data ? <Lists data={data} tab={tab === 'plan' || tab === 'done' ? tab : 'active'} setTab={(next) => setParams(next === 'active' ? {} : { tab: next }, { replace: true })} />
         : <Waiting failed={failed} onRetry={() => void reload()} />}
       {data && failed && <p role="alert" className="alert">Не получилось обновить. Показано то, что загружено раньше.</p>}

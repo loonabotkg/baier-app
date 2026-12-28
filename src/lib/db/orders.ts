@@ -55,6 +55,10 @@ export async function cancelOrder(orderId: string, itemsTo: 'own' | 'write_off' 
 
 const newestFirst = (a: { created_at: string }, b: { created_at: string }) => b.created_at.localeCompare(a.created_at)
 
+/** 'Плед, 2 шт и ещё 1'. Если товара в заказе не осталось, то пометка об отмене. */
+export const orderTitle = (items: Item[], note: string | null) =>
+  (items[0] ? `${itemName(items[0])}, ${items[0].qty}\u00a0шт${items.length > 1 ? ` и ещё ${items.length - 1}` : ''}` : (note ?? 'Без товара'))
+
 /** Все заказы с готовыми суммами, новые сверху. */
 export function orderViews(data: Data): OrderView[] {
   const money = ordersMoney(data)
@@ -67,11 +71,10 @@ export function orderViews(data: Data): OrderView[] {
     const parcels = data.parcels.filter((parcel) => items.some((item) => item.parcel_id === parcel.id))
     // Едет несколько посылок: показываем ту, что в пути дольше.
     const sent = parcels.filter((parcel) => parcel.sent_on && !parcel.arrived_on).sort((a, b) => a.sent_on!.localeCompare(b.sent_on!))[0]
-    const rest = items.length > 1 ? ` и ещё ${items.length - 1}` : ''
     return [{
       order, client, items, money: sums, parcels,
       stageText: order.stage === 'transit' && sent ? parcelStatus(data, sent) : STAGES[order.stage],
-      title: items[0] ? `${itemName(items[0])}, ${items[0].qty}\u00a0шт${rest}` : (order.note ?? 'Без товара'),
+      title: orderTitle(items, order.note),
       payments: data.payments.filter((row) => row.order_id === order.id).sort((a, b) => a.paid_on.localeCompare(b.paid_on) || a.created_at.localeCompare(b.created_at)),
       debtTyiyn: (order.stage === 'planned' ? 0 : sums.totalTyiyn) - sums.paidTyiyn,
       profit: order.stage === 'cancelled' || (items.length > 0 && items.every((item) => item.purchase_id !== null)) ? orderProfit(sums) : null,

@@ -4,7 +4,8 @@ import { problems } from './problems'
 
 const field = (page: Page, label: string) => page.getByLabel(label, { exact: true })
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
-const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10)
+/** Дата по местному времени, как в приложении: по Гринвичу после полуночи был бы ещё вчерашний день. */
+const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toLocaleDateString('sv')
 
 async function start(page: Page) {
   await fakeAuth(page)

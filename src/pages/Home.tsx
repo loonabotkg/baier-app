@@ -26,7 +26,10 @@ export function Home() {
     <main className="page stack">
       <header className="top">
         <MonthPicker title="Главная" value={month} months={data ? monthsOf(data, today()) : []} onChange={setMonth} />
-        <Link className="icon-btn" to="/settings" aria-label="Настройки"><Icon name="sliders" size={20} /></Link>
+        <div className="icons">
+          <Link className="icon-btn" to="/settings" aria-label="Настройки"><Icon name="sliders" size={20} /></Link>
+          <Link className="icon-btn" to="/search" aria-label="Поиск"><Icon name="search" size={20} /></Link>
+        </div>
       </header>
       {data ? <Summary data={data} month={month} /> : <Waiting failed={failed} onRetry={() => void reload()} />}
       {data && failed && <p role="alert" className="alert">Не получилось обновить. Показано то, что загружено раньше.</p>}
