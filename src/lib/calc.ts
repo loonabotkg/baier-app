@@ -4,7 +4,7 @@ export type Line = {
   id: string
   qty: number
   unitPriceFen: number
-  /** Вес всей строки, а не одной штуки. */
+  /** Вес одной штуки. */
   weightG: number | null
 }
 export type Pricing =
@@ -56,9 +56,9 @@ export function goodsCosts(lines: Line[], domesticFen: number, discountFen: numb
   return byId(lines, allocate(Math.round(sum(fen) * rate), fen))
 }
 
-/** Карго по весу строк. Если хотя бы один вес неизвестен, то по количеству. */
+/** Карго по весу строк (вес штуки × количество). Если хотя бы один вес неизвестен, то по количеству. */
 export function cargoShares(cargoTyiyn: number, lines: Line[]): Record<string, number> {
-  const weights = lines.map((line) => line.weightG)
+  const weights = lines.map((line) => (line.weightG === null ? null : line.weightG * line.qty))
   const known = weights.every((weight) => weight !== null)
   return byId(lines, allocate(cargoTyiyn, known ? (weights as number[]) : lines.map((line) => line.qty)))
 }

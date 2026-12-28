@@ -61,8 +61,10 @@ describe('товар и карго', () => {
     expect(() => goodsCosts([line('a', 1, 100)], 0, 200, 12.5)).toThrow()
     expect(() => goodsCosts([line('a', 1, 100)], 0, 0, 0)).toThrow()
   })
-  test('карго по весу строк', () => {
-    expect(cargoShares(40000, [line('a', 1, 1, 3000), line('b', 9, 1, 1000)])).toEqual({ a: 30000, b: 10000 })
+  test('карго по весу: вес одной штуки умножается на количество', () => {
+    // 3 шт по 1 кг и 1 шт весом 1 кг: 3 кг и 1 кг
+    expect(cargoShares(40000, [line('a', 3, 1, 1000), line('b', 1, 1, 1000)])).toEqual({ a: 30000, b: 10000 })
+    expect(cargoShares(40000, [line('a', 1, 1, 3000), line('b', 10, 1, 100)])).toEqual({ a: 30000, b: 10000 })
   })
   test('у одной строки нет веса: по количеству', () => {
     expect(cargoShares(40000, [line('a', 1, 1, 3000), line('b', 3, 1, null)])).toEqual({ a: 10000, b: 30000 })

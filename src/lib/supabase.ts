@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import type { Database } from './db/types'
 
 // Адрес и публичный ключ можно показывать всем: данные защищают правила базы (RLS).
 // Секретный ключ сюда добавлять нельзя.
@@ -14,4 +15,4 @@ function takeLinkError(): string | null {
 }
 
 export const linkError = takeLinkError()
-export const supabase = createClient(url, publishableKey)
+export const supabase = createClient<Database>(url, publishableKey)
