@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { MessageDialog } from '../components/MessageDialog'
 import { CancelDialog, DeletePaymentDialog, PaymentDialog, StageDialog } from '../components/OrderDialogs'
+import { Action } from '../components/ui/Action'
 import { Button } from '../components/ui/Button'
 import { Empty } from '../components/ui/Empty'
 import { MoneyCard } from '../components/ui/MoneyCard'
@@ -101,14 +102,14 @@ function Details({ data, view, reload }: { data: Data; view: OrderView; reload: 
         </div>
       )}
       {kinds.length > 0 && <Button variant="secondary" wide onClick={() => setOpen('message')}>Написать клиенту</Button>}
-      <nav className="links" aria-label="Другие действия">
-        {!cancelled && wished.map((item) => <Link key={item.id} className="link-btn" to={`/plan/${item.id}`}>Изменить{wished.length > 1 && `: ${itemName(item)}`}</Link>)}
-        {!cancelled && purchaseIds.map((id, i) => <Link key={id} className="link-btn" to={`/purchase/${id}`}>Изменить{purchaseIds.length > 1 && ` покупку ${i + 1}`}</Link>)}
-        {!cancelled && items.some((item) => item.purchase_id !== null && item.parcel_id === null) && <Link className="link-btn" to={`/parcel/new?order=${order.id}`}>Добавить посылку</Link>}
-        {!cancelled && order.stage !== 'planned' && <Link className="link-btn" to={`/expense/new?order=${order.id}`}>Записать расход</Link>}
-        <Link className="link-btn" to={`/client/${client.id}`}>Карточка клиента</Link>
-        {money.paidTyiyn > 0 && <button type="button" className="link-btn" onClick={() => setOpen('refund')}>Записать возврат</button>}
-        {!cancelled && <button type="button" className="link-btn" onClick={() => setOpen('cancel')}>Отменить заказ</button>}
+      <nav className="actions" aria-label="Другие действия">
+        {!cancelled && wished.map((item) => <Action key={item.id} icon="pencil" label={`Изменить${wished.length > 1 ? `: ${itemName(item)}` : ''}`} to={`/plan/${item.id}`} />)}
+        {!cancelled && purchaseIds.map((id, i) => <Action key={id} icon="pencil" label={`Изменить${purchaseIds.length > 1 ? ` покупку ${i + 1}` : ''}`} to={`/purchase/${id}`} />)}
+        {!cancelled && items.some((item) => item.purchase_id !== null && item.parcel_id === null) && <Action icon="truck" label="Добавить посылку" to={`/parcel/new?order=${order.id}`} />}
+        {!cancelled && order.stage !== 'planned' && <Action icon="receipt" label="Записать расход" to={`/expense/new?order=${order.id}`} />}
+        <Action icon="person" label="Карточка клиента" to={`/client/${client.id}`} />
+        {money.paidTyiyn > 0 && <Action icon="refund" label="Записать возврат" onClick={() => setOpen('refund')} />}
+        {!cancelled && <Action icon="cancel" label="Отменить заказ" onClick={() => setOpen('cancel')} />}
       </nav>
 
       {(open === 'payment' || open === 'refund') && <PaymentDialog view={view} kind={open} {...close} />}

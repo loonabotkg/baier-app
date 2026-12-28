@@ -184,7 +184,6 @@ a.card, a.order-row { color: inherit; text-decoration: none; }
 button.row { width: 100%; min-height: var(--tap); padding: 0; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; }
 button.row span { min-width: 0; color: var(--muted); overflow-wrap: anywhere; }
 button.row b { flex: none; font-weight: 600; }
-.links { display: grid; justify-items: start; }
 
 /* Посылки */
 .late { font-size: var(--text-note); font-weight: 600; color: var(--accent-text); }
@@ -208,3 +207,11 @@ a.row > b { flex: none; font-weight: 600; }
 .card .open { display: grid; gap: inherit; color: inherit; text-decoration: none; }
 
 .icons { display: flex; align-items: center; gap: 12px; }
+
+/* Второстепенные действия заказа */
+.actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.actions > * {
+  display: grid; justify-items: center; align-content: start; gap: 6px; min-width: 0; min-height: 84px; padding: 14px 6px 10px; border: 0;
+  background: var(--soft); border-radius: var(--radius-field); color: var(--accent-text); text-decoration: none; text-align: center;
+}
+.actions span { max-width: 100%; font-size: var(--text-note); line-height: 1.25; color: var(--ink); overflow-wrap: anywhere; }
