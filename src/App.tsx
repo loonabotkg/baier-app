@@ -2,11 +2,11 @@ import type { Session } from '@supabase/supabase-js'
 import { useEffect, useState } from 'react'
 import { HashRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router'
 import { BottomNav } from './components/ui/BottomNav'
-import { Button } from './components/ui/Button'
 import { Empty } from './components/ui/Empty'
 import { supabase } from './lib/supabase'
 import { Gallery } from './pages/Gallery'
 import { Login } from './pages/Login'
+import { Settings } from './pages/Settings'
 
 // Разделы пока пустые, их наполняют следующие задачи.
 const screens = [
@@ -16,7 +16,7 @@ const screens = [
   { path: '/clients', title: 'Клиенты', note: 'Здесь появятся клиенты и их долги.' },
 ]
 
-function Layout() {
+function Layout({ email }: { email: string }) {
   const { pathname } = useLocation()
   useEffect(() => {
     // Без возврата значения: в новых браузерах scrollTo возвращает Promise, а React ждёт функцию.
@@ -38,14 +38,7 @@ function Layout() {
           {screens.map(({ path, title, note }) => (
             <Route key={path} path={path} element={<main className="page"><h1>{title}</h1><Empty text={note} /></main>} />
           ))}
-          <Route path="/settings" element={
-            <main className="page">
-              <h1>Настройки</h1>
-              <Empty text="Здесь появится курс и копия данных в Excel.">
-                <Button variant="secondary" onClick={() => void supabase.auth.signOut({ scope: 'local' })}>Выйти</Button>
-              </Empty>
-            </main>
-          } />
+          <Route path="/settings" element={<Settings email={email} />} />
           <Route path="/gallery" element={<Gallery />} />
           <Route path="*" element={<Navigate to="/home" replace />} />
         </Routes>
@@ -66,5 +59,5 @@ export function App() {
 
   if (session === undefined) return <p className="page muted">Загрузка…</p>
   if (session === null) return <Login />
-  return <HashRouter><Layout /></HashRouter>
+  return <HashRouter><Layout email={session.user.email ?? ''} /></HashRouter>
 }

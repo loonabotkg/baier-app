@@ -2,6 +2,8 @@ import { expect, type Page } from '@playwright/test'
 
 // Настоящий Supabase в тестах не вызывается: все ответы подставные.
 export const EMAIL = 'baier@example.com'
+/** Выдуманный пароль, только для подставного сервера. */
+export const PASSWORD = 'vydumannyj-parol'
 const user = {
   id: '00000000-0000-4000-8000-000000000001', aud: 'authenticated', role: 'authenticated',
   email: EMAIL, app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z',
@@ -18,6 +20,7 @@ const cors = { 'x-supabase-api-version': '2024-01-01', 'access-control-expose-he
 
 export async function fakeAuth(page: Page) {
   const otpBodies: Record<string, unknown>[] = []
+  let password = PASSWORD
   await page.route('https://*.supabase.co/**', async (route) => {
     const req = route.request()
     const reply = (status: number, json: unknown) => route.fulfill({ status, json, headers: cors })
@@ -31,6 +34,17 @@ export async function fakeAuth(page: Page) {
     if (path.endsWith('/verify')) {
       return req.postDataJSON().token === '123456' ? reply(200, session()) : reply(403, { code: 'otp_expired', message: 'expired' })
     }
+    if (path.endsWith('/token')) {
+      const body = req.postDataJSON()
+      return body.email === EMAIL && body.password === password
+        ? reply(200, session()) : reply(400, { code: 'invalid_credentials', message: 'Invalid login credentials' })
+    }
+    if (path.endsWith('/user') && req.method() === 'PUT') {
+      const next = req.postDataJSON().password
+      if (next === password) return reply(422, { code: 'same_password', message: 'same' })
+      password = next
+      return reply(200, user)
+    }
     if (path.endsWith('/user')) return reply(200, user)
     if (path.endsWith('/logout')) return route.fulfill({ status: 204, headers: cors })
     return route.abort()
@@ -39,13 +53,19 @@ export async function fakeAuth(page: Page) {
 }
 
 export async function requestCode(page: Page, email: string) {
+  await page.getByRole('button', { name: 'Войти по письму' }).click()
   await page.getByLabel('Почта').fill(email)
   await page.getByRole('button', { name: 'Получить письмо' }).click()
+}
+export async function enterPassword(page: Page, password: string, email = EMAIL) {
+  await page.getByLabel('Почта').fill(email)
+  await page.getByLabel('Пароль').fill(password)
+  await page.getByRole('button', { name: 'Войти', exact: true }).click()
 }
 export async function logIn(page: Page) {
   await page.goto('/')
   await requestCode(page, EMAIL)
   await page.getByLabel('Код из письма').fill('123456')
-  await page.getByRole('button', { name: 'Войти' }).click()
+  await page.getByRole('button', { name: 'Войти', exact: true }).click()
   await expect(page.getByRole('navigation')).toBeVisible()
 }
