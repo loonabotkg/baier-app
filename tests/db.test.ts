@@ -70,6 +70,11 @@ describe('доступ', () => {
       await rejects(() => db.query(sql), /permission denied/)
     }
   })
+  test('запись о владельце закрыта от всех', async () => {
+    expect((await db.query("select relrowsecurity from pg_class where oid = 'private.owner'::regclass")).rows).toEqual([{ relrowsecurity: true }])
+    await asOwner()
+    await rejects(() => db.query('select * from private.owner'), /permission denied/)
+  })
   test('чужой вошедший пользователь ничего не видит и не пишет', async () => {
     await add('clients', { name: 'Айгуль' })
     await as('authenticated', STRANGER)

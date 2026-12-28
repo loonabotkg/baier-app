@@ -11,6 +11,8 @@ create table private.owner (
   only_row boolean primary key default true check (only_row),
   user_id uuid not null references auth.users (id)
 );
+-- Без правил: напрямую не читает никто, только функция is_owner().
+alter table private.owner enable row level security;
 
 do $$
 begin
